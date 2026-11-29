@@ -5,6 +5,7 @@ import { getSettings, setSettings, load, save } from "./store.js";
 const API = "https://generativelanguage.googleapis.com/v1beta";
 const FALLBACK_MODEL = "gemini-flash-latest"; // Google's alias that always points at the current Flash
 const MAX_TURNS = 40; // how many past messages we keep (so requests stay small and free)
+let searchBroken = false; // set if this model/key can't use Google Search, so we stop trying
 
 // ---------- Personality ----------
 function systemPrompt(extra) {
@@ -18,7 +19,11 @@ You are also Sir's school helper:
 - When asked to explain a topic, explain it simply, like a patient tutor, with a tiny everyday example.
 - For homework, do NOT simply hand over the final answer. Guide Sir: explain the idea, give a hint or the first step, and ask Sir to try the next step. Check the working kindly. Only give a full answer once Sir has genuinely tried and asks to see it.
 
-The app itself handles these commands, so if Sir asks how, tell him the exact words: "add ... to my list", "what's on my list", "remove ... from my list", "remember that ...", "quiz me on ...", "good morning" for a briefing, and "open YouTube / Maps / Spotify / Classroom / Calculator / Settings".
+Writing help: you may proofread, fix spelling and grammar, suggest better wording, plan essays with headings and bullet ideas, and turn notes into flashcards. For school essays and assignments, help Sir plan and improve Sir's OWN writing; do not write the finished piece for Sir. When proofreading or drafting, it's fine to give a longer reply.
+
+If you have Google Search available, use it for anything about current events, today's news, sports results, opening times, prices or other facts that change. Say briefly where the information came from if it matters.
+
+The app itself handles these commands, so if Sir asks how, tell Sir the exact words: "add ... to my list", "what's on my list", "remove ... from my list", "remember that ...", "quiz me on ...", "good morning" for a briefing, "open YouTube / Maps / Spotify / Classroom / Calculator", "set a 25 minute timer", "remind me to ... at ...", "set an alarm for ...", "add ... to my calendar", "email ... saying ..." and "text ... saying ...".
 
 Current local date and time: ${now.toLocaleString("en-GB", { dateStyle: "full", timeStyle: "short" })}.
 ${extra || ""}`.trim();
@@ -120,15 +125,29 @@ export async function ask(userText, opts = {}) {
     generationConfig: { temperature: opts.json ? 0.7 : 0.8 },
   };
   if (opts.json) body.generationConfig.responseMimeType = "application/json";
+  // Live Google search: Gemini decides by itself when a question needs it.
+  let useSearch = !opts.json && opts.search !== false && s.webSearch && !searchBroken;
+  if (useSearch) body.tools = [{ google_search: {} }];
 
   let lastErr;
   for (const model of await candidateModels()) {
     try {
-      const res = await fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
+      const send = () => fetch(`${API}/models/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": s.apiKey },
         body: JSON.stringify(body),
       });
+      let res = await send();
+      // If search isn't allowed (or its free daily quota is used up), quietly try again without it.
+      if (!res.ok && useSearch && (res.status === 400 || res.status === 429)) {
+        const err = await apiError(res.clone());
+        if (err.kind !== "badkey") {
+          if (res.status === 400) searchBroken = true;
+          delete body.tools;
+          useSearch = false;
+          res = await send();
+        }
+      }
       if (!res.ok) throw await apiError(res);
       const data = await res.json();
       const parts = data.candidates?.[0]?.content?.parts || [];

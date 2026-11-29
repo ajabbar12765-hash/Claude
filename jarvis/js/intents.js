@@ -64,6 +64,12 @@ export function parseIntent(raw) {
   if (/^(?:stop|end|quit|cancel|finish)(?: the)? quiz$/.test(l))
     return { type: "quiz-stop" };
 
+  // Timers
+  if (/^(?:cancel|stop|end|clear|delete)(?: the| my)? timer$/.test(l)) return { type: "timer-cancel" };
+  if (/^(?:how (?:long|much time)(?: is)? (?:left|remaining)|how's my timer|check(?: the| my)? timer)/.test(l)) return { type: "timer-check" };
+  if (/\btimer\b/.test(l) && /^(?:set|start|make|create|put on|give me|can i have|\d|a |an |half|one|two|three|four|five|ten|fifteen|twenty|thirty|forty|fifty|sixty|ninety)/.test(l))
+    return { type: "timer-start", text: t };
+
   // Open an app
   if ((m = t.match(/^(?:open|launch|start|go to|load|show me)\s+(.+)$/i)))
     return { type: "open", app: m[1] };

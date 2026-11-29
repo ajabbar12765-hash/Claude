@@ -5,6 +5,11 @@ import { parseIntent } from "./intents.js";
 import { getTodos, addTodo, removeTodo, clearTodos, getFacts, addFact, removeFact, toSecondPerson, speakList } from "./lists.js";
 import { getWeather, weatherSentence, buildBriefing } from "./weather.js";
 import { APPS, findApp, tryOpen, setupCalculator } from "./apps.js";
+import {
+  SHORTCUTS, looksLikeAction, extractAction, toDate, forShortcuts, forShortcutsTime, spokenWhen,
+  shortcutURL, mailURL, smsURL, sampleReminder, sampleAlarm, sampleEvent,
+} from "./actions.js";
+import { parseDuration, describe, startTimer, cancelTimer, getTimer, remaining, setupTimer, unlockAudio } from "./timer.js";
 import { startQuiz, inQuiz, currentQuiz, endQuiz, question, questionSpeech, parseAnswer, answer, next, finalSpeech, LETTERS } from "./quiz.js";
 import {
   speak, stopSpeaking, isSpeaking, unlockSpeech, onVoicesReady, englishVoices, pickVoice,
@@ -46,6 +51,7 @@ export function openScreen(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
   $("#" + id).classList.remove("hidden");
   if (id === "settings-screen") { refreshSettingsForm(); refreshModels(); fillVoiceSelect(); }
+  if (id === "tools-screen") refreshToolLinks();
 }
 export function closeScreens() {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
@@ -67,6 +73,7 @@ function refreshSettingsForm() {
   $("#rate-val").textContent = Number(s.rate).toFixed(2) + "×";
   $("#pitch-val").textContent = Number(s.pitch).toFixed(2);
   $("#speak-toggle").checked = s.speak;
+  $("#search-toggle").checked = s.webSearch;
   $("#key-status").textContent = s.apiKey ? "Key saved on this iPad ✓" : "";
   $("#key-status").className = "small " + (s.apiKey ? "ok" : "");
 }
@@ -100,6 +107,7 @@ $("#pitch").addEventListener("input", (e) => {
   $("#pitch-val").textContent = Number(e.target.value).toFixed(2);
 });
 $("#speak-toggle").addEventListener("change", (e) => setSettings({ speak: e.target.checked }));
+$("#search-toggle").addEventListener("change", (e) => setSettings({ webSearch: e.target.checked }));
 
 // ---------- Model picker ----------
 async function refreshModels() {
@@ -181,7 +189,9 @@ async function handle(text) {
     const intent = parseIntent(text);
     const handled = intent ? await runIntent(intent, text) : false;
     if (handled) return;
-    // 3) Otherwise, chat with Gemini
+    // 3) Something to DO (reminder, alarm, calendar, email, text)?
+    if (looksLikeAction(text) && (await doAction(text))) return;
+    // 4) Otherwise, chat with Gemini
     const answer = await ask(text, { context: buildContext() });
     busy = false;
     await say(answer);
@@ -279,6 +289,24 @@ async function runIntent(intent, userText) {
       return true;
     }
 
+    case "timer-start": {
+      const secs = parseDuration(intent.text);
+      if (!secs) { await reply(userText, "For how long, Sir? Say, for example, set a 25 minute timer."); return true; }
+      startTimer(secs);
+      await reply(userText, `Timer set for ${describe(secs)}, Sir. Do keep me open on screen so I can tell you when it's done.`);
+      return true;
+    }
+    case "timer-cancel":
+      if (!getTimer()) { await reply(userText, "There's no timer running, Sir."); return true; }
+      cancelTimer();
+      await reply(userText, "Timer cancelled, Sir.");
+      return true;
+    case "timer-check": {
+      const left = remaining();
+      await reply(userText, left === null ? "There's no timer running, Sir." : `${describe(left)} to go, Sir.`);
+      return true;
+    }
+
     case "hush":
       stopSpeaking(); setState("idle");
       return true;
@@ -323,11 +351,110 @@ $("#apps").addEventListener("click", (e) => {
 });
 
 function hideOpenFallback() { $("#open-fallback").classList.add("hidden"); }
-function showOpenFallback(app) {
+// Show big buttons, e.g. [{ label: "✉ Open in Mail", url: "mailto:…" }]
+function showButtons(buttons) {
   const box = $("#open-fallback");
-  box.innerHTML = `<a href="${app.url}">${app.icon} Tap to open ${app.name}</a>`;
+  box.innerHTML = buttons.map((b) =>
+    `<a href="${escapeHtml(b.url)}" class="${b.secondary ? "secondary" : ""}">${escapeHtml(b.label)}</a>`).join("");
   box.classList.remove("hidden");
 }
+function showOpenFallback(app) {
+  showButtons([{ label: `${app.icon}︎ Tap to open ${app.name}`, url: app.url }]);
+}
+
+// ---------- Getting things done (Shortcuts, Mail, Messages) ----------
+// Returns true if handled, false if it turned out to be ordinary chat.
+async function doAction(userText) {
+  const a = await extractAction(userText);
+  const when = toDate(a.date, a.time);
+  const title = (a.title || "").trim();
+
+  switch (a.action) {
+    case "reminder": {
+      if (!when) {
+        // No time given → it's really a to-do
+        const item = addTodo(title || userText);
+        renderTodos();
+        await reply(userText, `You didn't give me a time, Sir, so I've put "${item.text}" on your to-do list. Say a time if you'd like a proper reminder.`);
+        return true;
+      }
+      const url = shortcutURL(SHORTCUTS.reminder, { title: title || "Reminder", when: forShortcuts(when) });
+      await reply(userText, `Very good, Sir. I'll remind you to ${lowerFirst(title)} ${spokenWhen(when)}.`);
+      await runShortcut(url, "Reminder");
+      return true;
+    }
+    case "alarm": {
+      if (!a.time) { await reply(userText, "For what time, Sir? Say, for example, set an alarm for 6:45."); return true; }
+      const at = toDate(a.date, a.time);
+      const url = shortcutURL(SHORTCUTS.alarm, forShortcutsTime(at));
+      await reply(userText, `Alarm set for ${at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true }).toLowerCase()}, Sir. I do hope you'll actually get up.`);
+      await runShortcut(url, "Alarm");
+      return true;
+    }
+    case "event": {
+      if (!when) { await reply(userText, `When is "${title || "it"}", Sir? Give me a day and a time.`); return true; }
+      const end = new Date(when.getTime() + (Number(a.durationMinutes) || 60) * 60000);
+      const url = shortcutURL(SHORTCUTS.event, { title: title || "Event", start: forShortcuts(when), end: forShortcuts(end) });
+      await reply(userText, `Added "${title}" to your calendar for ${spokenWhen(when)}, Sir.`);
+      await runShortcut(url, "Calendar");
+      return true;
+    }
+    case "email":
+    case "message": {
+      if (!a.body) return false;
+      const isEmail = a.action === "email";
+      const who = a.to ? ` to ${a.to}` : "";
+      const draft = isEmail ? `Subject: ${a.subject || ""}\n\n${a.body}` : a.body;
+      addToHistory("user", userText);
+      addToHistory("model", `(Drafted ${isEmail ? "an email" : "a text"}${who}: ${draft})`);
+      busy = false;
+      await say(`I've drafted ${isEmail ? "an email" : "a message"}${who}, Sir. Have a read, then tap the button to ${isEmail ? "open it in Mail" : "open it in Messages"} and send it yourself.`);
+      showReply(draft);
+      const needsPick = a.to && !(isEmail ? /@/.test(a.to) : /\d{6,}/.test(a.to));
+      showButtons([
+        { label: isEmail ? "✉︎ Open in Mail" : "✆︎ Open in Messages", url: isEmail ? mailURL(a.to, a.subject, a.body) : smsURL(a.to, a.body) },
+      ]);
+      if (needsPick) toast(`Pick ${a.to} as the recipient once it opens.`, 5000);
+      return true;
+    }
+    default:
+      return false; // "none" → just chat
+  }
+}
+const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
+
+// Run a shortcut; if Safari blocks the jump, show a button to tap instead.
+async function runShortcut(url, label) {
+  const left = await tryOpen(url);
+  if (!left) {
+    showButtons([{ label: `⚡︎ Tap to add ${label}`, url }, { label: "Setup help", url: "#tools" , secondary: true }]);
+  }
+}
+$("#open-fallback").addEventListener("click", (e) => {
+  const a = e.target.closest("a");
+  if (a && a.getAttribute("href") === "#tools") { e.preventDefault(); openScreen("tools-screen"); }
+  else if (a) setTimeout(hideOpenFallback, 1500);
+});
+
+// Work Tools screen: make the Test buttons real links (tapping a link is always allowed)
+function refreshToolLinks() {
+  document.querySelector('[data-test="alarm"]').href = shortcutURL(SHORTCUTS.alarm, sampleAlarm());
+  document.querySelector('[data-test="reminder"]').href = shortcutURL(SHORTCUTS.reminder, sampleReminder());
+  document.querySelector('[data-test="event"]').href = shortcutURL(SHORTCUTS.event, sampleEvent());
+}
+
+// ---------- Copy the reply (handy for writing help) ----------
+$("#copy-reply").addEventListener("click", async () => {
+  const text = $("#reply").textContent;
+  try {
+    await navigator.clipboard.writeText(text);
+    toast("Copied, Sir.");
+  } catch {
+    const r = document.createRange(); r.selectNodeContents($("#reply"));
+    const sel = getSelection(); sel.removeAllRanges(); sel.addRange(r);
+    toast("Selected. Tap Copy in the menu.");
+  }
+});
 
 async function openApp(app, fromVoice) {
   if (app.builtIn) {
@@ -465,6 +592,14 @@ $("#core").addEventListener("click", toggleListening);
 // Any first tap anywhere unlocks speech on iPad
 document.addEventListener("touchend", unlockSpeech, { once: true });
 document.addEventListener("click", unlockSpeech, { once: true });
+// ...and sound for the timer chime (every tap, in case iPad suspended it)
+document.addEventListener("touchend", unlockAudio);
+document.addEventListener("click", unlockAudio);
+
+// ---------- Timer ----------
+setupTimer($("#timer"), (t) => {
+  say(`Sir, your timer for ${describe(t.total)} has finished.`);
+});
 
 // ---------- Voice settings ----------
 function fillVoiceSelect() {

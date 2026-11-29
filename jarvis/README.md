@@ -5,6 +5,7 @@ A voice assistant web app for iPad Safari. It is plain HTML, CSS and JavaScript,
 - **Brain:** Google Gemini (newest free Flash model, picked automatically). Your API key is typed into Settings and stored **only** in the browser's localStorage. It is never in this code.
 - **Voice:** Safari speech recognition (tap to talk) and speech synthesis (British male voice).
 - **Features:** school helper and quizzes, daily briefing with Open-Meteo weather, to-do list, memory, and app launcher.
+- **Work tools:** live Google search; timers; real reminders, alarms and calendar events (through three small iPad Shortcuts, with setup steps on the in-app Work Tools screen); emails and texts drafted for you to check and send.
 
 ## Files
 | File | Job |
@@ -19,4 +20,6 @@ A voice assistant web app for iPad Safari. It is plain HTML, CSS and JavaScript,
 | `js/weather.js` | Weather and daily briefing |
 | `js/apps.js` | Opening other apps, built-in calculator |
 | `js/quiz.js` | Quiz mode |
+| `js/actions.js` | Reminders, alarms, calendar (via Shortcuts), email and text drafts |
+| `js/timer.js` | Countdown timers |
 | `sw.js`, `manifest.webmanifest` | Make it installable (PWA) |

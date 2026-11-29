@@ -1,11 +1,11 @@
 // sw.js — a "service worker": a tiny helper that keeps a copy of the app on the iPad,
 // so JARVIS still opens (clock, list, memory) even without internet.
 // It always tries the internet FIRST, so updates you push to GitHub show up straight away.
-const CACHE = "jarvis-v1";
+const CACHE = "jarvis-v2";
 const SHELL = [
   "./", "./index.html", "./style.css", "./manifest.webmanifest",
   "./js/app.js", "./js/store.js", "./js/brain.js", "./js/voice.js", "./js/intents.js",
-  "./js/lists.js", "./js/weather.js", "./js/apps.js", "./js/quiz.js",
+  "./js/lists.js", "./js/weather.js", "./js/apps.js", "./js/quiz.js", "./js/actions.js", "./js/timer.js",
   "./icons/icon-192.png", "./icons/apple-touch-icon.png",
 ];
 

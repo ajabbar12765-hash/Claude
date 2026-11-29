@@ -34,6 +34,7 @@ const DEFAULT_SETTINGS = {
   rate: 0.92,         // a touch slower, like a butler
   pitch: 0.85,        // a touch lower
   speak: true,
+  webSearch: true,    // let Gemini search Google for live answers
 };
 
 export function getSettings() {

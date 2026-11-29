@@ -32,9 +32,16 @@
         <div id="time" class="time">--:--</div>
         <div id="date" class="date">&nbsp;</div>
       </div>
-      <div class="status">
-        <span class="status-dot"></span>
-        <span id="status-text">ONLINE</span>
+      <div class="top-right">
+        <div class="status">
+          <span class="status-dot"></span>
+          <span id="status-text">ONLINE</span>
+        </div>
+        <div id="timer" class="timer hidden">
+          <span class="timer-label">TIMER</span>
+          <span class="timer-time">0:00</span>
+          <button class="timer-cancel" aria-label="Cancel timer">✕</button>
+        </div>
       </div>
     </header>
 
@@ -80,7 +87,10 @@
     <!-- ===== Reply + controls ===== -->
     <section class="panel">
       <div id="heard" class="heard" aria-live="polite"></div>
-      <div id="reply" class="reply" aria-live="polite">Good day, Sir. Tap the button to speak.</div>
+      <div class="reply-wrap">
+        <div id="reply" class="reply" aria-live="polite">Good day, Sir. Tap the button to speak.</div>
+        <button id="copy-reply" class="copy-btn" aria-label="Copy reply">Copy</button>
+      </div>
 
       <!-- Quiz answers appear here -->
       <div id="quiz" class="quiz hidden">
@@ -89,7 +99,7 @@
         <button id="quiz-stop" class="chip">End quiz</button>
       </div>
 
-      <!-- "Tap to open" fallback if Safari blocks auto-opening an app -->
+      <!-- Big "tap to do it" buttons (open an app, run a shortcut, send an email…) -->
       <div id="open-fallback" class="open-fallback hidden"></div>
 
       <button id="talk" class="talk-btn">
@@ -112,6 +122,7 @@
       <button data-action="briefing"><span>☀︎</span>Briefing</button>
       <button data-open="todo-screen"><span>☑︎</span>To-Do</button>
       <button data-open="memory-screen"><span>◉</span>Memory</button>
+      <button data-open="tools-screen"><span>⚒︎</span>Work Tools</button>
       <button data-open="settings-screen"><span>⚙︎</span>Settings</button>
     </nav>
   </main>
@@ -168,6 +179,10 @@
         <input id="speak-toggle" type="checkbox" />
         <span>Speak replies out loud</span>
       </label>
+      <label class="field check">
+        <input id="search-toggle" type="checkbox" />
+        <span>Search Google for live answers (news, scores, opening times)</span>
+      </label>
       <div class="row">
         <button id="test-voice" class="btn">Test voice</button>
         <button id="clear-chat" class="btn">New conversation</button>
@@ -205,6 +220,63 @@
         <button class="btn primary">Add</button>
       </form>
       <ul id="todo-list" class="list"></ul>
+    </div>
+  </section>
+
+
+  <!-- ===== WORK TOOLS SCREEN ===== -->
+  <section id="tools-screen" class="screen hidden" role="dialog" aria-label="Work tools">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2>WORK TOOLS</h2>
+        <button class="close" data-close aria-label="Close">✕</button>
+      </header>
+      <p class="small">Websites aren't allowed to touch your Reminders, Clock or Calendar. So Jarvis asks the <b>Shortcuts</b> app to do it. Make these three shortcuts once (about 2 minutes each). The names must match <b>exactly</b>. Then tap <b>Test</b>.</p>
+
+      <details class="guide" open>
+        <summary>⏰ <b>Jarvis Alarm</b> <span class="small">— easiest, start here</span></summary>
+        <ol>
+          <li>Open the <b>Shortcuts</b> app and tap <b>+</b> (top right).</li>
+          <li>Tap the name at the top, choose <b>Rename</b>, and type <code>Jarvis Alarm</code>.</li>
+          <li>In the search box (“Search for apps and actions”) type <b>Create Alarm</b> and tap it.</li>
+          <li>Tap the <b>time</b> inside the action. In the row of options that appears, tap <b>Shortcut Input</b>. (If you only see a clock, press and hold the time instead and choose <b>Shortcut Input</b>.)</li>
+          <li>Tap <b>Done</b>.</li>
+        </ol>
+        <a class="btn test-link" data-test="alarm">Test: alarm in 1 hour</a>
+      </details>
+
+      <details class="guide">
+        <summary>🔔 <b>Jarvis Reminder</b></summary>
+        <ol>
+          <li>Shortcuts → <b>+</b> → rename it <code>Jarvis Reminder</code>.</li>
+          <li>Add <b>Get Dictionary from Input</b>. (It should say “Get dictionary from <b>Shortcut Input</b>”.)</li>
+          <li>Add <b>Get Dictionary Value</b>. Tap <b>Key</b> and type <code>title</code>.</li>
+          <li>Add <b>Set Variable</b>. Tap <b>Variable Name</b> and type <code>Title</code>.</li>
+          <li>Add <b>Get Dictionary Value</b> again. Tap <b>Key</b> and type <code>when</code>. Then tap the blue word after “in” and choose <b>Select Variable</b> → tap the <b>Dictionary</b> from step 2.</li>
+          <li>Add <b>Set Variable</b>. Name it <code>When</code>.</li>
+          <li>Add <b>Add New Reminder</b>. Tap <b>Reminder</b> and choose the <b>Title</b> variable. Tap the small arrow to show more, set <b>Alert</b> to <b>At Time</b>, tap the date and choose the <b>When</b> variable.</li>
+          <li>Tap <b>Done</b>.</li>
+        </ol>
+        <a class="btn test-link" data-test="reminder">Test: reminder in 5 minutes</a>
+      </details>
+
+      <details class="guide">
+        <summary>📅 <b>Jarvis Event</b></summary>
+        <ol>
+          <li>Shortcuts → <b>+</b> → rename it <code>Jarvis Event</code>.</li>
+          <li>Exactly like the reminder: <b>Get Dictionary from Input</b>, then three pairs of <b>Get Dictionary Value</b> + <b>Set Variable</b> for the keys <code>title</code>, <code>start</code> and <code>end</code> (variables <code>Title</code>, <code>Start</code>, <code>End</code>). Remember to point each Get Dictionary Value back at the <b>Dictionary</b>.</li>
+          <li>Add <b>Add New Event</b>. Put <b>Title</b> in the event name, <b>Start</b> in Start Date and <b>End</b> in End Date.</li>
+          <li>Tap <b>Done</b>.</li>
+        </ol>
+        <a class="btn test-link" data-test="event">Test: event tomorrow at 4 pm</a>
+      </details>
+
+      <div class="guide plain">
+        <p><b>✉︎ Emails and texts: no setup needed.</b> Say “email Mr Patel saying I'll hand my project in on Monday” or “text Mum saying I'm on my way”. Jarvis writes it, then you tap the button to check it in Mail or Messages and press Send yourself.</p>
+        <p><b>⏱ Timers:</b> “set a 25 minute timer”. They only run while Jarvis is open. For anything important, use an alarm.</p>
+        <p><b>🔎 Live answers:</b> ask about today's news, scores or opening times. Jarvis searches Google (you can switch this off in Settings).</p>
+        <p class="small">Tip: say things like “remind me to pack my PE kit tomorrow at 7am”, “set an alarm for 6:45”, “add football practice to my calendar on Saturday at 10”.</p>
+      </div>
     </div>
   </section>
 
