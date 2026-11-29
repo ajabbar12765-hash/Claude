@@ -1,5 +1,6 @@
 // app.js — the "conductor". It connects the buttons on screen to the other files.
 import { getSettings, setSettings } from "./store.js";
+import { ask, listFlashModels, friendlyError, clearHistory } from "./brain.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -35,7 +36,7 @@ export function toast(msg, ms = 3000) {
 export function openScreen(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
   $("#" + id).classList.remove("hidden");
-  if (id === "settings-screen") refreshSettingsForm();
+  if (id === "settings-screen") { refreshSettingsForm(); refreshModels(); }
 }
 export function closeScreens() {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
@@ -90,6 +91,72 @@ $("#pitch").addEventListener("input", (e) => {
   $("#pitch-val").textContent = Number(e.target.value).toFixed(2);
 });
 $("#speak-toggle").addEventListener("change", (e) => setSettings({ speak: e.target.checked }));
+
+// ---------- Model picker ----------
+async function refreshModels() {
+  const s = getSettings();
+  const sel = $("#model-select");
+  const status = $("#model-status");
+  if (!s.apiKey) { status.textContent = ""; return; }
+  status.textContent = "Checking which models your key can use…";
+  try {
+    const { ranked } = await listFlashModels(s.apiKey);
+    sel.innerHTML = `<option value="auto">Automatic (newest free Flash)</option>` +
+      ranked.map((m) => `<option value="${m}">${m}</option>`).join("");
+    sel.value = ranked.includes(s.model) || s.model === "auto" ? s.model : "auto";
+    status.textContent = s.model === "auto"
+      ? `Automatic will use: ${s.resolvedModel || ranked[0] || "gemini-flash-latest"}`
+      : `Using: ${s.model}`;
+    status.className = "small ok";
+  } catch (e) {
+    status.textContent = friendlyError(e);
+    status.className = "small err";
+  }
+}
+$("#model-select").addEventListener("change", (e) => {
+  setSettings({ model: e.target.value, resolvedModel: "" });
+  refreshModels();
+});
+document.addEventListener("jarvis:key-saved", refreshModels);
+
+$("#clear-chat").addEventListener("click", () => {
+  clearHistory();
+  toast("Fresh start, Sir. I've forgotten our conversation (but not your saved memories).");
+});
+
+// ---------- Handling what Sir says or types ----------
+let busy = false;
+export function showReply(text) { $("#reply").textContent = text; $("#reply").scrollTop = 0; }
+export function showHeard(text) { $("#heard").textContent = text || ""; }
+
+async function handle(text) {
+  text = (text || "").trim();
+  if (!text || busy) return;
+  busy = true;
+  showHeard(text);
+  setState("thinking");
+  try {
+    const answer = await ask(text, { context: buildContext() });
+    showReply(answer);
+  } catch (e) {
+    showReply(friendlyError(e));
+    if (e.kind === "nokey" || e.kind === "badkey") openScreen("settings-screen");
+  } finally {
+    busy = false;
+    setState("idle");
+  }
+}
+// Extra things Jarvis should know with every message (filled in later phases)
+function buildContext() { return ""; }
+
+$("#text-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const input = $("#text-input");
+  const text = input.value;
+  input.value = "";
+  input.blur(); // hide the iPad keyboard
+  handle(text);
+});
 
 // ---------- First launch: no key yet → show Settings ----------
 if (!getSettings().apiKey) openScreen("settings-screen");
