@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+  <meta charset="UTF-8" />
+  <!-- viewport-fit=cover lets the app use the whole iPad screen, including the rounded corners -->
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>JARVIS</title>
+  <meta name="description" content="JARVIS — your personal voice assistant." />
+
+  <!-- These make it feel like a real app when added to the Home Screen -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <meta name="theme-color" content="#02060d" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="JARVIS" />
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body class="idle">
+  <div class="bg-grid" aria-hidden="true"></div>
+
+  <main id="hud">
+    <!-- ===== Top bar: clock + status ===== -->
+    <header class="topbar">
+      <div class="clock">
+        <div id="time" class="time">--:--</div>
+        <div id="date" class="date">&nbsp;</div>
+      </div>
+      <div class="status">
+        <span class="status-dot"></span>
+        <span id="status-text">ONLINE</span>
+      </div>
+    </header>
+
+    <!-- ===== The glowing rings (pure SVG, original design) ===== -->
+    <section class="core-wrap">
+      <button id="core" class="core" aria-label="Tap to talk">
+        <svg viewBox="0 0 400 400" aria-hidden="true">
+          <defs>
+            <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stop-color="#bff6ff" stop-opacity="0.95" />
+              <stop offset="35%" stop-color="#29d3ff" stop-opacity="0.55" />
+              <stop offset="100%" stop-color="#0077ff" stop-opacity="0" />
+            </radialGradient>
+            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+              <feGaussianBlur stdDeviation="3" result="b" />
+              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
+            </filter>
+          </defs>
+
+          <g filter="url(#glow)" fill="none" stroke-linecap="round">
+            <!-- outer tick ring -->
+            <g class="ring r1"><circle cx="200" cy="200" r="190" stroke="#1fb8ff" stroke-width="2" stroke-dasharray="2 10" opacity=".7" /></g>
+            <!-- long arcs -->
+            <g class="ring r2"><circle cx="200" cy="200" r="172" stroke="#3fe0ff" stroke-width="5" stroke-dasharray="180 60 40 60 120 80" /></g>
+            <!-- thin full ring -->
+            <g class="ring r3"><circle cx="200" cy="200" r="155" stroke="#0a8cff" stroke-width="1.5" opacity=".6" /></g>
+            <!-- segmented ring -->
+            <g class="ring r4"><circle cx="200" cy="200" r="140" stroke="#5ff0ff" stroke-width="12" stroke-dasharray="24 14" opacity=".55" /></g>
+            <!-- counter arcs -->
+            <g class="ring r5"><circle cx="200" cy="200" r="118" stroke="#29d3ff" stroke-width="3" stroke-dasharray="90 40 10 40" /></g>
+            <!-- inner dotted ring -->
+            <g class="ring r6"><circle cx="200" cy="200" r="98" stroke="#9ff7ff" stroke-width="3" stroke-dasharray="1 9" /></g>
+          </g>
+
+          <!-- glowing centre -->
+          <circle class="core-glow" cx="200" cy="200" r="88" fill="url(#coreGlow)" />
+          <circle class="core-ring" cx="200" cy="200" r="70" fill="none" stroke="#bff6ff" stroke-width="2" />
+          <text class="core-label" x="200" y="208" text-anchor="middle">JARVIS</text>
+        </svg>
+      </button>
+    </section>
+
+    <!-- ===== Reply + controls ===== -->
+    <section class="panel">
+      <div id="heard" class="heard" aria-live="polite"></div>
+      <div id="reply" class="reply" aria-live="polite">Good day, Sir. Tap the button to speak.</div>
+
+      <!-- Quiz answers appear here -->
+      <div id="quiz" class="quiz hidden">
+        <div id="quiz-progress" class="quiz-progress"></div>
+        <div id="quiz-options" class="quiz-options"></div>
+        <button id="quiz-stop" class="chip">End quiz</button>
+      </div>
+
+      <!-- "Tap to open" fallback if Safari blocks auto-opening an app -->
+      <div id="open-fallback" class="open-fallback hidden"></div>
+
+      <button id="talk" class="talk-btn">
+        <span class="mic" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
+        </span>
+        <span id="talk-label">TAP TO TALK</span>
+      </button>
+
+      <form id="text-form" class="text-form" autocomplete="off">
+        <input id="text-input" type="text" placeholder="Or type to Jarvis…" enterkeyhint="send" />
+        <button type="submit" class="send-btn" aria-label="Send">➤</button>
+      </form>
+
+      <div class="apps" id="apps"></div>
+    </section>
+
+    <!-- ===== Bottom navigation ===== -->
+    <nav class="dock">
+      <button data-action="briefing"><span>☀︎</span>Briefing</button>
+      <button data-open="todo-screen"><span>☑︎</span>To-Do</button>
+      <button data-open="memory-screen"><span>◉</span>Memory</button>
+      <button data-open="settings-screen"><span>⚙︎</span>Settings</button>
+    </nav>
+  </main>
+
+  <!-- ===== SETTINGS SCREEN ===== -->
+  <section id="settings-screen" class="screen hidden" role="dialog" aria-label="Settings">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2>SETTINGS</h2>
+        <button class="close" data-close aria-label="Close">✕</button>
+      </header>
+
+      <div id="welcome" class="welcome hidden">
+        <p><strong>Welcome, Sir.</strong> To give me a brain I need a free Google Gemini API key.</p>
+        <ol>
+          <li>Open <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">aistudio.google.com/app/apikey</a></li>
+          <li>Sign in and tap <em>Create API key</em></li>
+          <li>Copy it and paste it below</li>
+        </ol>
+        <p class="small">Your key is saved only on this iPad (in the browser's storage). It is never put in the code or on GitHub.</p>
+      </div>
+
+      <label class="field">
+        <span>Gemini API key</span>
+        <div class="row">
+          <input id="api-key" type="password" placeholder="Paste your key here" autocapitalize="off" autocorrect="off" spellcheck="false" />
+          <button id="toggle-key" class="chip" type="button">Show</button>
+        </div>
+      </label>
+      <div class="row">
+        <button id="save-key" class="btn primary">Save key</button>
+        <span id="key-status" class="small"></span>
+      </div>
+
+      <label class="field">
+        <span>Brain model</span>
+        <select id="model-select"><option value="auto">Automatic (newest free Flash)</option></select>
+        <span id="model-status" class="small"></span>
+      </label>
+
+      <label class="field">
+        <span>Voice</span>
+        <select id="voice-select"></select>
+      </label>
+      <label class="field">
+        <span>Speed <b id="rate-val"></b></span>
+        <input id="rate" type="range" min="0.6" max="1.3" step="0.05" />
+      </label>
+      <label class="field">
+        <span>Pitch <b id="pitch-val"></b></span>
+        <input id="pitch" type="range" min="0.5" max="1.5" step="0.05" />
+      </label>
+      <label class="field check">
+        <input id="speak-toggle" type="checkbox" />
+        <span>Speak replies out loud</span>
+      </label>
+      <div class="row">
+        <button id="test-voice" class="btn">Test voice</button>
+        <button id="clear-chat" class="btn">New conversation</button>
+      </div>
+      <p class="small dim">JARVIS v1 · Everything is stored only on this device.</p>
+    </div>
+  </section>
+
+  <!-- ===== MEMORY SCREEN ===== -->
+  <section id="memory-screen" class="screen hidden" role="dialog" aria-label="Memory">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2>MEMORY</h2>
+        <button class="close" data-close aria-label="Close">✕</button>
+      </header>
+      <p class="small">Things I remember about you, Sir. Say “remember that …” to add more.</p>
+      <form id="memory-form" class="row add-row">
+        <input id="memory-input" type="text" placeholder="e.g. my favourite subject is science" />
+        <button class="btn primary">Add</button>
+      </form>
+      <ul id="memory-list" class="list"></ul>
+    </div>
+  </section>
+
+  <!-- ===== TO-DO SCREEN ===== -->
+  <section id="todo-screen" class="screen hidden" role="dialog" aria-label="To-do list">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2>TO-DO LIST</h2>
+        <button class="close" data-close aria-label="Close">✕</button>
+      </header>
+      <p class="small">Say “add … to my list”, “what's on my list” or “remove …”.</p>
+      <form id="todo-form" class="row add-row">
+        <input id="todo-input" type="text" placeholder="e.g. finish maths homework" />
+        <button class="btn primary">Add</button>
+      </form>
+      <ul id="todo-list" class="list"></ul>
+    </div>
+  </section>
+
+  <!-- ===== Simple built-in calculator (fallback if the Calculator app can't be opened) ===== -->
+  <section id="calc-screen" class="screen hidden" role="dialog" aria-label="Calculator">
+    <div class="sheet calc-sheet">
+      <header class="sheet-head">
+        <h2>CALCULATOR</h2>
+        <button class="close" data-close aria-label="Close">✕</button>
+      </header>
+      <div id="calc-display" class="calc-display">0</div>
+      <div id="calc-keys" class="calc-keys"></div>
+    </div>
+  </section>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
