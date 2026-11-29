@@ -1,6 +1,10 @@
 // app.js — the "conductor". It connects the buttons on screen to the other files.
 import { getSettings, setSettings } from "./store.js";
 import { ask, listFlashModels, friendlyError, clearHistory } from "./brain.js";
+import {
+  speak, stopSpeaking, isSpeaking, unlockSpeech, onVoicesReady, englishVoices, pickVoice,
+  listen, stopListening, isListening, canListen, listenErrorMessage,
+} from "./voice.js";
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -36,7 +40,7 @@ export function toast(msg, ms = 3000) {
 export function openScreen(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
   $("#" + id).classList.remove("hidden");
-  if (id === "settings-screen") { refreshSettingsForm(); refreshModels(); }
+  if (id === "settings-screen") { refreshSettingsForm(); refreshModels(); fillVoiceSelect(); }
 }
 export function closeScreens() {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
@@ -129,6 +133,32 @@ let busy = false;
 export function showReply(text) { $("#reply").textContent = text; $("#reply").scrollTop = 0; }
 export function showHeard(text) { $("#heard").textContent = text || ""; }
 
+// Show a reply AND say it out loud (if speaking is switched on)
+let ampLoop = 0;
+export async function say(text) {
+  showReply(text);
+  if (!getSettings().speak) { setState("idle"); return; }
+  let amp = 0, lastWord = 0;
+  const root = document.documentElement;
+  const animate = () => {
+    // words make the core "jump"; between words it gently settles
+    if (performance.now() - lastWord > 450) amp = Math.max(amp, Math.random() * 0.35); // fallback flicker
+    amp *= 0.86;
+    root.style.setProperty("--amp", amp.toFixed(3));
+    ampLoop = requestAnimationFrame(animate);
+  };
+  const done = () => { cancelAnimationFrame(ampLoop); root.style.setProperty("--amp", 0); setState("idle"); };
+  try {
+    await speak(text, {
+      onStart: () => { setState("speaking"); cancelAnimationFrame(ampLoop); animate(); },
+      onWord: () => { amp = 1; lastWord = performance.now(); },
+      onEnd: done,
+    });
+  } catch {
+    done(); // if the voice fails, the text reply is still on screen
+  }
+}
+
 async function handle(text) {
   text = (text || "").trim();
   if (!text || busy) return;
@@ -137,15 +167,66 @@ async function handle(text) {
   setState("thinking");
   try {
     const answer = await ask(text, { context: buildContext() });
-    showReply(answer);
+    busy = false;
+    await say(answer);
   } catch (e) {
-    showReply(friendlyError(e));
+    busy = false;
+    await say(friendlyError(e));
     if (e.kind === "nokey" || e.kind === "badkey") openScreen("settings-screen");
   } finally {
     busy = false;
-    setState("idle");
+    if (!isSpeaking() && !isListening()) setState("idle");
   }
 }
+
+// ---------- Tap to talk ----------
+async function toggleListening() {
+  unlockSpeech();
+  if (isListening()) { stopListening(); return; }
+  if (isSpeaking()) stopSpeaking(); // tap while he's talking = interrupt him
+  if (busy) return;
+  if (!canListen) {
+    showReply(listenErrorMessage({ code: "unsupported" }));
+    $("#text-input").focus();
+    return;
+  }
+  setState("listening");
+  showHeard("");
+  try {
+    const heard = await listen({ onInterim: (t) => showHeard(t) });
+    setState("idle");
+    if (heard) handle(heard);
+    else showReply("I didn't catch anything, Sir. Tap and try again whenever you're ready.");
+  } catch (e) {
+    setState("idle");
+    showReply(listenErrorMessage(e));
+  }
+}
+$("#talk").addEventListener("click", toggleListening);
+$("#core").addEventListener("click", toggleListening);
+// Any first tap anywhere unlocks speech on iPad
+document.addEventListener("touchend", unlockSpeech, { once: true });
+document.addEventListener("click", unlockSpeech, { once: true });
+
+// ---------- Voice settings ----------
+function fillVoiceSelect() {
+  const sel = $("#voice-select");
+  const s = getSettings();
+  const list = englishVoices();
+  const best = pickVoice();
+  sel.innerHTML = `<option value="">Automatic${best ? " — " + best.name + " (" + best.lang + ")" : ""}</option>` +
+    list.map((v) => `<option value="${v.voiceURI.replace(/"/g, "&quot;")}">${v.name} (${v.lang})</option>`).join("");
+  sel.value = s.voiceURI && list.some((v) => v.voiceURI === s.voiceURI) ? s.voiceURI : "";
+}
+onVoicesReady(fillVoiceSelect);
+$("#voice-select").addEventListener("change", (e) => { setSettings({ voiceURI: e.target.value }); fillVoiceSelect(); });
+$("#test-voice").addEventListener("click", () => {
+  unlockSpeech();
+  const was = getSettings().speak;
+  setSettings({ speak: true });
+  say("Good evening, Sir. All systems are operational, and the tea is, regrettably, imaginary.")
+    .finally(() => setSettings({ speak: was }));
+});
 // Extra things Jarvis should know with every message (filled in later phases)
 function buildContext() { return ""; }
 
