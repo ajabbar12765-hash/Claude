@@ -1,6 +1,11 @@
 // app.js — the "conductor". It connects the buttons on screen to the other files.
 import { getSettings, setSettings } from "./store.js";
-import { ask, listFlashModels, friendlyError, clearHistory } from "./brain.js";
+import { ask, listFlashModels, friendlyError, clearHistory, addToHistory } from "./brain.js";
+import { parseIntent } from "./intents.js";
+import { getTodos, addTodo, removeTodo, clearTodos, getFacts, addFact, removeFact, toSecondPerson, speakList } from "./lists.js";
+import { getWeather, weatherSentence, buildBriefing } from "./weather.js";
+import { APPS, findApp, tryOpen, setupCalculator } from "./apps.js";
+import { startQuiz, inQuiz, currentQuiz, endQuiz, question, questionSpeech, parseAnswer, answer, next, finalSpeech, LETTERS } from "./quiz.js";
 import {
   speak, stopSpeaking, isSpeaking, unlockSpeech, onVoicesReady, englishVoices, pickVoice,
   listen, stopListening, isListening, canListen, listenErrorMessage,
@@ -164,8 +169,19 @@ async function handle(text) {
   if (!text || busy) return;
   busy = true;
   showHeard(text);
+  hideOpenFallback();
   setState("thinking");
   try {
+    // 1) Answering a quiz question?
+    if (inQuiz() && !currentQuiz().answered) {
+      const choice = parseAnswer(text);
+      if (choice >= 0) { busy = false; return await answerQuiz(choice); }
+    }
+    // 2) A built-in command (to-do, memory, apps…)?
+    const intent = parseIntent(text);
+    const handled = intent ? await runIntent(intent, text) : false;
+    if (handled) return;
+    // 3) Otherwise, chat with Gemini
     const answer = await ask(text, { context: buildContext() });
     busy = false;
     await say(answer);
@@ -175,9 +191,251 @@ async function handle(text) {
     if (e.kind === "nokey" || e.kind === "badkey") openScreen("settings-screen");
   } finally {
     busy = false;
-    if (!isSpeaking() && !isListening()) setState("idle");
+    if (!isSpeaking() && !isListening() && document.body.classList.contains("thinking")) setState("idle");
   }
 }
+
+// Saying something that came from a built-in command, and noting it in the chat history
+// so Gemini knows it happened ("what did I just add?" still works).
+async function reply(userText, text) {
+  addToHistory("user", userText);
+  addToHistory("model", text);
+  busy = false;
+  await say(text);
+}
+
+async function runIntent(intent, userText) {
+  switch (intent.type) {
+    case "briefing":
+      await briefing(userText);
+      return true;
+
+    case "weather": {
+      try { await reply(userText, weatherSentence(await getWeather())); }
+      catch { await reply(userText, "I'm afraid I can't reach the weather service, or I'm not allowed to know where we are, Sir."); }
+      return true;
+    }
+
+    case "todo-add": {
+      const item = addTodo(intent.text);
+      renderTodos();
+      await reply(userText, `Very good, Sir. I've added "${item.text}" to your list.`);
+      return true;
+    }
+    case "todo-read": {
+      const list = getTodos();
+      await reply(userText, !list.length
+        ? "Your list is empty, Sir. Either you're remarkably efficient, or something has been forgotten."
+        : list.length === 1 ? `Just one thing, Sir: ${list[0].text}.` : `You have ${list.length} things on your list: ${speakList(list)}.`);
+      return true;
+    }
+    case "todo-remove": {
+      const gone = removeTodo(intent.text);
+      if (!gone && !/list|done|finished|completed|tick|cross/i.test(userText)) return false; // probably not about the list
+      renderTodos();
+      await reply(userText, gone ? `Done. "${gone.text}" is off your list, Sir.` : `I couldn't find "${intent.text}" on your list, Sir.`);
+      return true;
+    }
+    case "todo-clear":
+      clearTodos(); renderTodos();
+      await reply(userText, "Your list has been wiped clean, Sir. A fresh start.");
+      return true;
+
+    case "memory-add": {
+      const fact = addFact(intent.text);
+      renderFacts();
+      await reply(userText, `Noted, Sir. I'll remember that ${toSecondPerson(fact.text.charAt(0).toLowerCase() + fact.text.slice(1))}.`);
+      return true;
+    }
+    case "memory-remove": {
+      const gone = removeFact(intent.text);
+      renderFacts();
+      await reply(userText, gone ? "Consider it forgotten, Sir." : "I don't believe I was remembering that, Sir.");
+      return true;
+    }
+    case "memory-read": {
+      const facts = getFacts();
+      await reply(userText, facts.length
+        ? `Here's what I know, Sir: ${speakList(facts.map((f) => toSecondPerson(f.text)))}.`
+        : "You haven't asked me to remember anything yet, Sir. Just say, remember that, followed by the fact.");
+      return true;
+    }
+
+    case "quiz":
+      busy = false;
+      await beginQuiz(intent.topic, userText);
+      return true;
+    case "quiz-stop":
+      if (!inQuiz()) return false;
+      stopQuiz();
+      await reply(userText, "Quiz abandoned, Sir. We'll call it a draw.");
+      return true;
+
+    case "open": {
+      const app = findApp(intent.app);
+      if (!app) return false; // "open the pod bay doors" → let Gemini be witty
+      busy = false;
+      await openApp(app, true);
+      return true;
+    }
+
+    case "hush":
+      stopSpeaking(); setState("idle");
+      return true;
+  }
+  return false;
+}
+
+// ---------- Daily briefing ----------
+async function briefing(userText = "Good morning") {
+  setState("thinking");
+  showReply("Preparing your briefing, Sir…");
+  const text = await buildBriefing();
+  await reply(userText, text);
+}
+document.querySelector('[data-action="briefing"]').addEventListener("click", () => {
+  unlockSpeech();
+  if (busy) return;
+  busy = true;
+  showHeard("Briefing");
+  briefing("Give me my briefing").finally(() => { busy = false; });
+});
+
+// ---------- Apps ----------
+function renderApps() {
+  $("#apps").innerHTML = APPS.map((a) =>
+    a.url
+      ? `<a class="app" href="${a.url}" data-app="${a.key}"><span class="ico">${a.icon}\uFE0E</span>${a.name}</a>`
+      : `<button class="app" data-app="${a.key}"><span class="ico">${a.icon}\uFE0E</span>${a.name}</button>`
+  ).join("");
+}
+renderApps();
+// Tapping an app button: the link opens the app directly (Safari allows that because you tapped).
+$("#apps").addEventListener("click", (e) => {
+  const el = e.target.closest("[data-app]");
+  if (!el) return;
+  const app = APPS.find((a) => a.key === el.dataset.app);
+  if (app.builtIn) { e.preventDefault(); openScreen("calc-screen"); return; }
+  if (app.key === "settings") {
+    // Apple doesn't let websites open Settings, but we try; if we're still here, explain.
+    setTimeout(() => { if (!document.hidden) say("I'm afraid Apple doesn't allow me to open the Settings app, Sir. Swipe down from the middle of the Home Screen and type Settings instead."); }, 1500);
+  }
+});
+
+function hideOpenFallback() { $("#open-fallback").classList.add("hidden"); }
+function showOpenFallback(app) {
+  const box = $("#open-fallback");
+  box.innerHTML = `<a href="${app.url}">${app.icon} Tap to open ${app.name}</a>`;
+  box.classList.remove("hidden");
+}
+
+async function openApp(app, fromVoice) {
+  if (app.builtIn) {
+    openScreen("calc-screen");
+    await say(`Opening the ${app.name}, Sir.`);
+    return;
+  }
+  if (app.key === "settings") {
+    await say("I'm afraid Apple doesn't allow me to open the Settings app, Sir. Swipe down on the Home Screen and type Settings.");
+    return;
+  }
+  await say(`Opening ${app.name}, Sir.`);
+  const left = await tryOpen(app.url);
+  if (!left && fromVoice) {
+    showOpenFallback(app);
+    showReply(`Safari wants you to tap to open ${app.name}, Sir. Use the button below.`);
+  }
+}
+
+// ---------- Quiz ----------
+async function beginQuiz(topic, userText) {
+  if (!topic) {
+    await reply(userText, "Delighted, Sir. What topic shall I quiz you on? Say, for example, quiz me on the solar system.");
+    return;
+  }
+  setState("thinking");
+  showReply(`Preparing a quiz on ${topic}…`);
+  try {
+    await startQuiz(topic);
+  } catch (e) {
+    setState("idle");
+    await say(e.kind ? friendlyError(e) : "I'm afraid I fumbled the quiz cards, Sir. Shall we try that again?");
+    return;
+  }
+  addToHistory("user", userText);
+  addToHistory("model", `(Started a ${currentQuiz().questions.length}-question quiz on ${currentQuiz().topic}.)`);
+  await askQuestion(`Right then, Sir. ${currentQuiz().questions.length} questions on ${currentQuiz().topic}. `);
+}
+
+async function askQuestion(prefix = "") {
+  const q = question();
+  const qz = currentQuiz();
+  $("#quiz").classList.remove("hidden");
+  $("#quiz-progress").textContent = `QUESTION ${qz.index + 1} / ${qz.questions.length} · SCORE ${qz.score}`;
+  $("#quiz-options").innerHTML = q.options.map((o, i) =>
+    `<button class="quiz-opt" data-i="${i}"><b>${LETTERS[i]}</b>${escapeHtml(o)}</button>`).join("");
+  const speech = prefix + questionSpeech();
+  showReply(`Q${qz.index + 1}. ${q.q}`);
+  await say(speech);
+  showReply(`Q${qz.index + 1}. ${q.q}`); // keep the question on screen (say() shows the spoken text)
+}
+
+async function answerQuiz(choice) {
+  if (!inQuiz() || currentQuiz().answered) return;
+  const res = answer(choice);
+  document.querySelectorAll(".quiz-opt").forEach((b) => {
+    b.disabled = true;
+    const i = Number(b.dataset.i);
+    if (i === res.rightIndex) b.classList.add("right");
+    else if (i === choice) b.classList.add("wrong");
+  });
+  $("#quiz-progress").textContent = `QUESTION ${currentQuiz().index + 1} / ${currentQuiz().questions.length} · SCORE ${currentQuiz().score}`;
+  await say(res.speech);
+  if (res.done) {
+    const end = finalSpeech();
+    addToHistory("model", `(Quiz finished. ${end})`);
+    stopQuiz();
+    await say(end);
+  } else {
+    next();
+    await askQuestion();
+  }
+}
+
+function stopQuiz() {
+  endQuiz();
+  $("#quiz").classList.add("hidden");
+  $("#quiz-options").innerHTML = "";
+}
+$("#quiz-options").addEventListener("click", (e) => {
+  const b = e.target.closest(".quiz-opt");
+  if (b && !b.disabled) { unlockSpeech(); stopSpeaking(); answerQuiz(Number(b.dataset.i)); }
+});
+$("#quiz-stop").addEventListener("click", () => { stopSpeaking(); stopQuiz(); say("Quiz abandoned, Sir."); });
+
+// ---------- To-do + Memory screens ----------
+const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+function renderList(el, items, emptyText) {
+  el.innerHTML = items.length
+    ? items.map((i) => `<li><span class="txt">${escapeHtml(i.text)}</span><button data-id="${i.id}" aria-label="Delete">✕</button></li>`).join("")
+    : `<li class="empty">${emptyText}</li>`;
+}
+function renderTodos() { renderList($("#todo-list"), getTodos(), "Nothing on your list, Sir."); }
+function renderFacts() { renderList($("#memory-list"), getFacts(), "I don't know anything about you yet, Sir."); }
+renderTodos();
+renderFacts();
+
+$("#todo-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { removeTodo(b.dataset.id); renderTodos(); } });
+$("#memory-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { removeFact(b.dataset.id); renderFacts(); } });
+$("#todo-form").addEventListener("submit", (e) => {
+  e.preventDefault(); const v = $("#todo-input").value.trim(); if (v) { addTodo(v); $("#todo-input").value = ""; renderTodos(); }
+});
+$("#memory-form").addEventListener("submit", (e) => {
+  e.preventDefault(); const v = $("#memory-input").value.trim(); if (v) { addFact(v); $("#memory-input").value = ""; renderFacts(); }
+});
+
+setupCalculator($("#calc-display"), $("#calc-keys"));
 
 // ---------- Tap to talk ----------
 async function toggleListening() {
@@ -227,8 +485,16 @@ $("#test-voice").addEventListener("click", () => {
   say("Good evening, Sir. All systems are operational, and the tea is, regrettably, imaginary.")
     .finally(() => setSettings({ speak: was }));
 });
-// Extra things Jarvis should know with every message (filled in later phases)
-function buildContext() { return ""; }
+// Extra things Jarvis should know with every message: saved facts + the to-do list
+function buildContext() {
+  const facts = getFacts();
+  const todos = getTodos();
+  let c = "";
+  if (facts.length) c += `\nFacts Sir asked you to remember (written from Sir's point of view, so "my" means Sir's):\n- ${facts.map((f) => f.text).join("\n- ")}\nUse these naturally when relevant; don't list them unprompted.`;
+  c += todos.length ? `\nSir's current to-do list: ${todos.map((t) => t.text).join("; ")}.` : "\nSir's to-do list is empty.";
+  if (inQuiz()) c += `\nA quiz on ${currentQuiz().topic} is in progress; the current question is: "${question().q}". Do not reveal the answer — give a hint if asked.`;
+  return c;
+}
 
 $("#text-form").addEventListener("submit", (e) => {
   e.preventDefault();
