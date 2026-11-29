@@ -509,3 +509,8 @@ $("#text-form").addEventListener("submit", (e) => {
 if (!getSettings().apiKey) openScreen("settings-screen");
 
 setState("idle");
+
+// ---------- Install helper (lets JARVIS open even when offline) ----------
+if ("serviceWorker" in navigator && location.protocol === "https:") {
+  navigator.serviceWorker.register("sw.js").catch(() => { /* not essential */ });
+}

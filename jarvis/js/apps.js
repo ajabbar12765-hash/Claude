@@ -8,7 +8,7 @@ export const APPS = [
   { key: "spotify",   name: "Spotify",   icon: "♫", url: "spotify://",           web: "https://open.spotify.com",     words: ["spotify", "music"] },
   { key: "classroom", name: "Classroom", icon: "✎", url: "googleclassroom://",   web: "https://classroom.google.com", words: ["classroom", "google classroom"] },
   { key: "calculator",name: "Calculator",icon: "∑", url: null,                   web: null,                           words: ["calculator", "calc"], builtIn: true },
-  { key: "settings",  name: "Settings",  icon: "⚙", url: "App-prefs:",           web: null,                           words: ["settings", "ipad settings", "the settings"] },
+  { key: "settings",  name: "iPad Settings", icon: "⚙", url: "App-prefs:",           web: null,                           words: ["settings", "ipad settings", "the settings"] },
 ];
 
 export function findApp(phrase) {
