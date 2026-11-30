@@ -72,13 +72,14 @@ export function spokenWhen(d) {
 }
 
 // Build the special link that runs a shortcut and passes it text.
-export function shortcutURL(name, input) {
+// opts.comeBack:false → don't bounce back to Jarvis afterwards (used when opening another app)
+export function shortcutURL(name, input, opts = {}) {
   const text = typeof input === "string" ? input : JSON.stringify(input);
-  const q = `name=${encodeURIComponent(name)}&input=text&text=${encodeURIComponent(text)}`;
+  const q = `name=${encodeURIComponent(name)}` + (text ? `&input=text&text=${encodeURIComponent(text)}` : "");
   // In Safari we can ask Shortcuts to bounce back to Jarvis afterwards.
   // From the Home Screen app that would open a Safari tab instead, so we skip it there.
   const standalone = window.navigator.standalone || window.matchMedia?.("(display-mode: standalone)").matches;
-  if (standalone) return `shortcuts://run-shortcut?${q}`;
+  if (standalone || opts.comeBack === false) return `shortcuts://run-shortcut?${q}`;
   return `shortcuts://x-callback-url/run-shortcut?${q}&x-success=${encodeURIComponent(location.href.split("#")[0])}`;
 }
 

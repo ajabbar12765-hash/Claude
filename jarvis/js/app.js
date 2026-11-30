@@ -330,25 +330,32 @@ document.querySelector('[data-action="briefing"]').addEventListener("click", () 
 });
 
 // ---------- Apps ----------
+// The link that opens an app: its own link, or (for Calculator, Settings\u2026) a Shortcut.
+const appLink = (a) => a.url || shortcutURL(a.shortcut, "", { comeBack: false });
+
 function renderApps() {
   $("#apps").innerHTML = APPS.map((a) =>
-    a.url
-      ? `<a class="app" href="${a.url}" data-app="${a.key}"><span class="ico">${a.icon}\uFE0E</span>${a.name}</a>`
-      : `<button class="app" data-app="${a.key}"><span class="ico">${a.icon}\uFE0E</span>${a.name}</button>`
+    `<a class="app" href="${escapeHtml(appLink(a))}" data-app="${a.key}"><span class="ico">${a.icon}\uFE0E</span>${a.name}</a>`
   ).join("");
 }
 renderApps();
 // Tapping an app button: the link opens the app directly (Safari allows that because you tapped).
+// For Shortcut-powered apps, if we're still here after a moment, offer help.
 $("#apps").addEventListener("click", (e) => {
   const el = e.target.closest("[data-app]");
   if (!el) return;
   const app = APPS.find((a) => a.key === el.dataset.app);
-  if (app.builtIn) { e.preventDefault(); openScreen("calc-screen"); return; }
-  if (app.key === "settings") {
-    // Apple doesn't let websites open Settings, but we try; if we're still here, explain.
-    setTimeout(() => { if (!document.hidden) say("I'm afraid Apple doesn't allow me to open the Settings app, Sir. Swipe down from the middle of the Home Screen and type Settings instead."); }, 1500);
-  }
+  if (app.shortcut) setTimeout(() => { if (!document.hidden) offerShortcutHelp(app); }, 2500);
 });
+
+function offerShortcutHelp(app) {
+  showButtons([
+    { label: `${app.icon}\uFE0E Try ${app.name} again`, url: appLink(app) },
+    ...(app.key === "calculator" ? [{ label: "Use Jarvis's calculator", url: "#calc", secondary: true }] : []),
+    { label: "Setup help", url: "#tools", secondary: true },
+  ]);
+  showReply(`If nothing opened, Sir, the "${app.shortcut}" shortcut probably isn't set up yet. Tap Setup help, it takes about a minute.`);
+}
 
 function hideOpenFallback() { $("#open-fallback").classList.add("hidden"); }
 // Show big buttons, e.g. [{ label: "✉ Open in Mail", url: "mailto:…" }]
@@ -359,7 +366,7 @@ function showButtons(buttons) {
   box.classList.remove("hidden");
 }
 function showOpenFallback(app) {
-  showButtons([{ label: `${app.icon}︎ Tap to open ${app.name}`, url: app.url }]);
+  showButtons([{ label: `${app.icon}︎ Tap to open ${app.name}`, url: appLink(app) }]);
 }
 
 // ---------- Getting things done (Shortcuts, Mail, Messages) ----------
@@ -433,6 +440,7 @@ async function runShortcut(url, label) {
 $("#open-fallback").addEventListener("click", (e) => {
   const a = e.target.closest("a");
   if (a && a.getAttribute("href") === "#tools") { e.preventDefault(); openScreen("tools-screen"); }
+  else if (a && a.getAttribute("href") === "#calc") { e.preventDefault(); hideOpenFallback(); openScreen("calc-screen"); }
   else if (a) setTimeout(hideOpenFallback, 1500);
 });
 
@@ -441,6 +449,8 @@ function refreshToolLinks() {
   document.querySelector('[data-test="alarm"]').href = shortcutURL(SHORTCUTS.alarm, sampleAlarm());
   document.querySelector('[data-test="reminder"]').href = shortcutURL(SHORTCUTS.reminder, sampleReminder());
   document.querySelector('[data-test="event"]').href = shortcutURL(SHORTCUTS.event, sampleEvent());
+  document.querySelector('[data-test="calculator"]').href = shortcutURL("Jarvis Calculator", "", { comeBack: false });
+  document.querySelector('[data-test="settings"]').href = shortcutURL("Jarvis Settings", "", { comeBack: false });
 }
 
 // ---------- Copy the reply (handy for writing help) ----------
@@ -457,20 +467,15 @@ $("#copy-reply").addEventListener("click", async () => {
 });
 
 async function openApp(app, fromVoice) {
-  if (app.builtIn) {
-    openScreen("calc-screen");
-    await say(`Opening the ${app.name}, Sir.`);
-    return;
-  }
-  if (app.key === "settings") {
-    await say("I'm afraid Apple doesn't allow me to open the Settings app, Sir. Swipe down on the Home Screen and type Settings.");
-    return;
-  }
-  await say(`Opening ${app.name}, Sir.`);
-  const left = await tryOpen(app.url);
-  if (!left && fromVoice) {
+  await say(app.custom
+    ? `I don't have a direct link to ${app.name}, Sir, so I'm asking your "${app.shortcut}" shortcut to open it.`
+    : `Opening ${app.name}, Sir.`);
+  const left = await tryOpen(appLink(app));
+  if (left || !fromVoice) return;
+  if (app.shortcut) offerShortcutHelp(app);
+  else {
     showOpenFallback(app);
-    showReply(`Safari wants you to tap to open ${app.name}, Sir. Use the button below.`);
+    showReply(`Safari wants you to tap to open ${app.name}, Sir. Use the button below. (If it says the address is invalid, the app isn't installed.)`);
   }
 }
 
@@ -541,7 +546,9 @@ $("#quiz-options").addEventListener("click", (e) => {
 $("#quiz-stop").addEventListener("click", () => { stopSpeaking(); stopQuiz(); say("Quiz abandoned, Sir."); });
 
 // ---------- To-do + Memory screens ----------
-const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
 function renderList(el, items, emptyText) {
   el.innerHTML = items.length
