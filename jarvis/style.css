@@ -344,3 +344,17 @@ select { appearance: none; -webkit-appearance: none; }
 .test-link { display: inline-flex; align-items: center; text-decoration: none; color: var(--text); margin-bottom: 6px; }
 
 .guide a { color: var(--cyan-soft); }
+
+/* Skill library */
+.lib-group { margin: 14px 0 6px; font-family: "Orbitron", sans-serif; font-size: 13px; letter-spacing: 3px; color: var(--cyan); text-transform: uppercase; }
+.recipe { border: 1px solid var(--line); border-radius: 12px; padding: 4px 12px; margin-bottom: 8px; background: rgba(2,12,22,.5); }
+.recipe summary { display: flex; justify-content: space-between; align-items: center; gap: 10px; min-height: 56px; cursor: pointer; list-style: none; }
+.recipe summary::-webkit-details-marker { display: none; }
+.recipe ol { padding-left: 22px; line-height: 1.35; display: flex; flex-direction: column; gap: 6px; }
+.recipe .row { margin-bottom: 10px; }
+.tag { font-size: 13px; font-weight: 700; letter-spacing: 1px; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--cyan-soft); white-space: nowrap; }
+.tag.ok { color: var(--good); border-color: var(--good); }
+.list li .test-skill { display: inline-flex; align-items: center; text-decoration: none; color: var(--text); }
+
+a.btn { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: var(--text); }
+a.btn.primary { color: #001018; }

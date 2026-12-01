@@ -11,7 +11,8 @@ import {
 } from "./actions.js";
 import * as G from "./google.js";
 import * as Spotify from "./spotify.js";
-import { getSkills, addSkill, removeSkill, skillsPrompt, parseRun } from "./skills.js";
+import { getSkills, addSkill, removeSkill, skillsPrompt, parseRun, sendWebhook, hasSkill } from "./skills.js";
+import { RECIPES, GROUPS } from "./library.js";
 import { parseDuration, describe, startTimer, cancelTimer, getTimer, remaining, setupTimer, unlockAudio } from "./timer.js";
 import { startQuiz, inQuiz, currentQuiz, endQuiz, question, questionSpeech, parseAnswer, answer, next, finalSpeech, LETTERS } from "./quiz.js";
 import {
@@ -198,11 +199,10 @@ async function handle(text) {
     // 4) Otherwise, chat with Gemini
     const answer = await ask(text, { context: buildContext() });
     busy = false;
-    const run = parseRun(answer); // Gemini chose one of Sir's Shortcut skills
+    const run = parseRun(answer); // Gemini chose one of Sir's skills
     if (run) {
-      const name = run.skill ? run.skill.name : run.name;
       await say(run.rest || "Right away, Sir.");
-      await runShortcut(shortcutURL(name, run.input), name, `Tap to run ${name}`);
+      await runSkill(run.skill || { name: run.name }, run.input, text);
       return;
     }
     await say(answer);
@@ -355,7 +355,7 @@ async function runIntent(intent, userText) {
         getSkills().find((s) => s.name.toLowerCase().includes(spoken) || spoken.includes(s.name.toLowerCase()));
       const name = skill ? skill.name : intent.name;
       await reply(userText, `Running ${name}, Sir.`);
-      await runShortcut(shortcutURL(name, ""), name, `Tap to run ${name}`);
+      await runSkill(skill || { name }, "", userText);
       return true;
     }
 
@@ -803,20 +803,78 @@ $("#spotify-connect").addEventListener("click", () => {
 });
 $("#spotify-disconnect").addEventListener("click", () => { Spotify.disconnect(); refreshConnect(); toast("Spotify disconnected."); });
 
+// Carry out a skill: run the Shortcut, or send to the web automation.
+async function runSkill(skill, input, said) {
+  if (skill.url) {
+    try {
+      await sendWebhook(skill.url, { skill: skill.name, input: input || "", said: said || "" });
+      toast(`Sent to ${skill.name} ✓`);
+    } catch (e) {
+      await say(`I couldn't reach ${skill.name}, Sir. ${e.message || ""}`);
+    }
+    return;
+  }
+  await runShortcut(shortcutURL(skill.name, input || ""), skill.name, `Tap to run ${skill.name}`);
+}
+
 function renderSkills() {
   const list = getSkills();
   $("#skills-list").innerHTML = list.length
-    ? list.map((s) => `<li><span class="txt"><b>${escapeHtml(s.name)}</b><br><span class="small">${escapeHtml(s.desc)}</span></span><button data-id="${s.id}" aria-label="Delete">✕</button></li>`).join("")
-    : `<li class="empty">No skills yet. Add your first one above.</li>`;
+    ? list.map((s) => `<li><span class="txt"><b>${escapeHtml(s.name)}</b> <span class="tag">${s.url ? "web" : "shortcut"}</span><br><span class="small">${escapeHtml(s.desc)}</span></span>` +
+        `<a class="chip test-skill" data-test-skill="${s.id}">Test</a><button data-id="${s.id}" aria-label="Delete">✕</button></li>`).join("")
+    : `<li class="empty">No skills yet. Add one from the library, or make your own below.</li>`;
+  // Shortcut tests are real links (a tap is always allowed to open Shortcuts)
+  list.forEach((s) => {
+    const a = document.querySelector(`[data-test-skill="${s.id}"]`);
+    if (!s.url) a.href = shortcutURL(s.name, RECIPES.find((r) => r.name === s.name)?.sample || "test");
+  });
+  renderLibrary();
 }
-$("#skills-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { removeSkill(b.dataset.id); renderSkills(); } });
+$("#skills-list").addEventListener("click", (e) => {
+  const del = e.target.closest("button[data-id]");
+  if (del) { removeSkill(del.dataset.id); renderSkills(); return; }
+  const test = e.target.closest("[data-test-skill]");
+  if (test) {
+    const s = getSkills().find((x) => x.id === test.dataset.testSkill);
+    if (s?.url) { e.preventDefault(); runSkill(s, "test", "This is a test from Jarvis"); }
+  }
+});
+
+$("#skill-type").addEventListener("change", (e) => {
+  const web = e.target.value === "web";
+  $("#skill-url").classList.toggle("hidden", !web);
+  $("#skill-name").placeholder = web ? "A name, e.g. Notion Homework Log" : "Exact shortcut name, e.g. Jarvis Dark Mode";
+});
 $("#skill-form").addEventListener("submit", (e) => {
   e.preventDefault();
-  const name = $("#skill-name").value.trim(), desc = $("#skill-desc").value.trim();
-  if (!name || !desc) { toast("Add both the shortcut's exact name and what it does."); return; }
-  addSkill(name, desc);
-  $("#skill-name").value = ""; $("#skill-desc").value = "";
+  const web = $("#skill-type").value === "web";
+  const name = $("#skill-name").value.trim(), desc = $("#skill-desc").value.trim(), url = $("#skill-url").value.trim();
+  if (!name || !desc) { toast("Add both a name and what it does."); return; }
+  if (web && !/^https:\/\//i.test(url)) { toast("Paste the webhook address (it starts with https://)."); return; }
+  addSkill(name, desc, web ? url : "");
+  $("#skill-name").value = ""; $("#skill-desc").value = ""; $("#skill-url").value = "";
   renderSkills();
+  toast(`${name} added. Jarvis will use it when it fits.`);
+});
+
+// ---------- Skill library (ready-made recipes) ----------
+function renderLibrary() {
+  $("#skill-library").innerHTML = GROUPS.map((g) => `<h3 class="lib-group">${g}</h3>` + RECIPES.filter((r) => r.group === g).map((r) => {
+    const added = hasSkill(r.name);
+    return `<details class="recipe"><summary><span><b>${escapeHtml(r.name.replace(/^Jarvis /, ""))}</b><br><span class="small">${escapeHtml(r.desc)}</span></span>` +
+      `<span class="tag ${added ? "ok" : ""}">${added ? "Added ✓" : "Add"}</span></summary>` +
+      `<ol><li>Shortcuts → <b>+</b> → rename it <code>${escapeHtml(r.name)}</code>.</li>${r.steps.map((s) => `<li>${s}</li>`).join("")}<li>Tap <b>Done</b>.</li></ol>` +
+      `<div class="row">${added ? "" : `<button class="btn primary" data-add-recipe="${escapeHtml(r.name)}">Add to Jarvis</button>`}` +
+      `<a class="btn" href="${escapeHtml(shortcutURL(r.name, r.sample || ""))}">Test</a></div></details>`;
+  }).join("")).join("");
+}
+$("#skill-library").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-add-recipe]");
+  if (!b) return;
+  const r = RECIPES.find((x) => x.name === b.dataset.addRecipe);
+  addSkill(r.name, r.desc);
+  renderSkills();
+  toast(`Added. Build "${r.name}" in Shortcuts using the steps, then tap Test.`, 5000);
 });
 
 // Coming back from Spotify's login page?

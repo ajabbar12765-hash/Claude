@@ -356,22 +356,46 @@
         <p class="small">Try: “play some study music”, “play Bohemian Rhapsody”, “pause”, “skip”, “what's playing?”. Spotify only allows play/pause control with <b>Premium</b>, and Spotify must be open on a device.</p>
       </details>
 
+      <details class="guide" open>
+        <summary>🧩 <b>Skill Library</b> <span class="small">— ready-made skills for many apps</span></summary>
+        <p class="small">Each skill is a tiny shortcut you build once in the <b>Shortcuts</b> app (the steps are inside). Tap one to see how, tap <b>Add to Jarvis</b>, then <b>Test</b>. After that, just talk normally, e.g. “it's too bright”, “log 20 minutes of maths”, “text Mum I'm on my way”.</p>
+        <div id="skill-library"></div>
+      </details>
+
       <details class="guide">
-        <summary>🧩 <b>Skills</b> <span class="small">— connect any app with Shortcuts</span></summary>
-        <p class="small">Almost every app can do things through the <b>Shortcuts</b> app (Dark Mode, Focus, brightness, Notes, WhatsApp…). Make a shortcut, add it here with a description, and Jarvis will use it when it fits what you say.</p>
+        <summary>🌐 <b>Web automations</b> <span class="small">— thousands of apps (Notion, Discord, Sheets, Trello…)</span></summary>
+        <p class="small">Services like <b>Make.com</b>, <b>Zapier</b>, <b>IFTTT</b>, <b>Pipedream</b> and <b>n8n</b> connect thousands of apps. You give Jarvis one private web address (a “webhook”). Jarvis sends what you said to it, and the service does the job in your chosen app. Make.com's free plan includes webhooks (Zapier and IFTTT usually need a paid plan for them).</p>
         <ol>
-          <li>In Shortcuts, make a shortcut that does one job, for example one with <b>Set Appearance</b> → Dark, named <code>Jarvis Dark Mode</code>.</li>
-          <li>Add it below: the <b>exact</b> name, plus a short description like “switches the iPad to dark mode”.</li>
-          <li>Now just talk naturally: “it's a bit bright, switch to dark mode”. You can also say “run Jarvis Dark Mode”.</li>
+          <li>Go to <a href="https://www.make.com" target="_blank" rel="noopener">make.com</a> and make a free account.</li>
+          <li>Tap <b>Create a new scenario</b> → the big <b>+</b> → search <b>Webhooks</b> → <b>Custom webhook</b>.</li>
+          <li>Tap <b>Add</b>, name it (e.g. <i>Jarvis Notion</i>) → <b>Save</b>. <b>Copy the address</b> it shows. Leave this page open.</li>
+          <li>Back in Jarvis, add it below as a <b>Web automation</b> with a clear description, then tap its <b>Test</b> button. Make should say “Successfully determined”.</li>
+          <li>In Make, tap the <b>+</b> after the webhook and add the app you want, e.g. <b>Notion → Create a page</b>, <b>Discord → Send a message</b>, <b>Google Sheets → Add a row</b>. Sign in to that app when asked.</li>
+          <li>In the app's fields, tap and pick <b>input</b> (the detail Jarvis worked out) or <b>said</b> (your exact words). → <b>OK</b>.</li>
+          <li>Tap <b>Save</b> and switch the scenario <b>ON</b> (set it to run <b>Immediately</b>).</li>
         </ol>
-        <p class="small">Ideas: <b>Set Focus</b> (homework focus), <b>Set Brightness</b>, <b>Set Volume</b>, <b>Set Wi-Fi</b>, <b>Create Note</b>, <b>Send Message</b>, <b>Play Music</b>, <b>Translate Text</b>, <b>Take Photo</b>. A shortcut can use what you said through <b>Shortcut Input</b>.</p>
+        <p class="small">Jarvis sends four fields: <code>skill</code>, <code>input</code>, <code>said</code> and <code>sent_at</code>. Keep the webhook address private: anyone who has it could trigger your automation.</p>
+      </details>
+
+      <details class="guide">
+        <summary>➕ <b>Make your own skill</b></summary>
         <form id="skill-form" class="add-row" style="display:flex;flex-direction:column;gap:8px">
+          <select id="skill-type">
+            <option value="shortcut">iPad Shortcut</option>
+            <option value="web">Web automation (webhook)</option>
+          </select>
           <input id="skill-name" type="text" placeholder="Exact shortcut name, e.g. Jarvis Dark Mode" autocapitalize="words" />
           <input id="skill-desc" type="text" placeholder="What it does, e.g. switches the iPad to dark mode" />
+          <input id="skill-url" class="hidden" type="url" placeholder="https://hook.eu2.make.com/…" autocapitalize="off" autocorrect="off" spellcheck="false" />
           <button class="btn primary">Add skill</button>
         </form>
-        <ul id="skills-list" class="list"></ul>
+        <p class="small">Tip: the description matters, because it's how Jarvis decides when to use the skill. Say what it does and what detail it needs, e.g. “adds a row to my homework spreadsheet; input is the homework”.</p>
       </details>
+
+      <div class="guide plain">
+        <p><b>Your skills</b></p>
+        <ul id="skills-list" class="list"></ul>
+      </div>
     </div>
   </section>
 
