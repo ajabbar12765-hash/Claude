@@ -122,7 +122,8 @@
       <button data-action="briefing"><span>☀︎</span>Briefing</button>
       <button data-open="todo-screen"><span>☑︎</span>To-Do</button>
       <button data-open="memory-screen"><span>◉</span>Memory</button>
-      <button data-open="tools-screen"><span>⚒︎</span>Work Tools</button>
+      <button data-open="tools-screen"><span>⚒︎</span>Tools</button>
+      <button data-open="connect-screen"><span>⇄︎</span>Connect</button>
       <button data-open="settings-screen"><span>⚙︎</span>Settings</button>
     </nav>
   </main>
@@ -294,6 +295,83 @@
         <p><b>🔎 Live answers:</b> ask about today's news, scores or opening times. Jarvis searches Google (you can switch this off in Settings).</p>
         <p class="small">Tip: say things like “remind me to pack my PE kit tomorrow at 7am”, “set an alarm for 6:45”, “add football practice to my calendar on Saturday at 10”.</p>
       </div>
+    </div>
+  </section>
+
+
+  <!-- ===== CONNECT APPS SCREEN ===== -->
+  <section id="connect-screen" class="screen hidden" role="dialog" aria-label="Connect apps">
+    <div class="sheet">
+      <header class="sheet-head">
+        <h2>CONNECT APPS</h2>
+        <button class="close" data-close aria-label="Close">✕</button>
+      </header>
+      <p class="small">Connecting lets Jarvis read your homework, calendar and email, and control Spotify. You sign in on Google's or Spotify's own page, so <b>Jarvis never sees your password</b>. Everything is saved only on this iPad. Tip: do this in the same place you use Jarvis (Safari <i>or</i> the Home Screen app), because the iPad keeps them separate.</p>
+
+      <details class="guide" open>
+        <summary>🎓 <b>Google</b> <span class="small">— Classroom, Calendar, Gmail</span></summary>
+        <p id="google-status" class="small"></p>
+        <ol>
+          <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> and sign in with your <b>personal</b> Google account. (School accounts usually aren't allowed to create projects.)</li>
+          <li>At the top, tap the project picker → <b>New Project</b> → name it <code>Jarvis</code> → <b>Create</b>. Make sure “Jarvis” is selected at the top.</li>
+          <li>In the search bar type <b>Google Classroom API</b>, open it and tap <b>Enable</b>. Do the same for <b>Google Calendar API</b> and <b>Gmail API</b>.</li>
+          <li>Open the menu ☰ → <b>Google Auth Platform</b> (older screens call it <i>APIs &amp; Services → OAuth consent screen</i>) → <b>Get started</b>. App name: <code>Jarvis</code>, support email: yours. Audience: <b>External</b>. Add your email as the contact, agree, and tap <b>Create</b>.</li>
+          <li>Go to <b>Audience</b> → <b>Test users</b> → <b>Add users</b>. Add every Google account you'll connect (your personal one, and your school one if you want Classroom) → <b>Save</b>.</li>
+          <li>Go to <b>Clients</b> → <b>Create client</b> → type <b>Web application</b>, name <code>Jarvis</code>. Under <b>Authorized JavaScript origins</b> tap <b>Add URI</b> and enter exactly: <code id="google-origin"></code> → <b>Create</b>.</li>
+          <li>Copy the <b>Client ID</b> (it ends in <i>.apps.googleusercontent.com</i>) and paste it below.</li>
+          <li>Tick what you want, then tap <b>Connect Google</b>. Choose your account. Google will warn “Google hasn't verified this app”: that's normal for your own app, so tap <b>Continue</b>. Tick all the boxes and tap <b>Continue</b>.</li>
+        </ol>
+        <label class="field"><span>Google Client ID</span>
+          <input id="google-client-id" type="text" placeholder="123456-abc.apps.googleusercontent.com" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        </label>
+        <label class="field check"><input type="checkbox" data-gservice="classroom" /><span>Classroom: homework and due dates</span></label>
+        <label class="field check"><input type="checkbox" data-gservice="calendar" /><span>Calendar: read and add events</span></label>
+        <label class="field check"><input type="checkbox" data-gservice="gmail" /><span>Gmail: read new emails (Jarvis can't send or delete)</span></label>
+        <div class="row">
+          <button id="google-connect" class="btn primary">Connect Google</button>
+          <button id="google-disconnect" class="btn">Disconnect</button>
+        </div>
+        <p class="small">Try: “what homework is due?”, “what's on tomorrow?”, “check my email”, “add football to my calendar on Saturday at 10”. Google's pass lasts an hour; after that Jarvis shows a button so one tap renews it.</p>
+      </details>
+
+      <details class="guide">
+        <summary>🎧 <b>Spotify</b> <span class="small">— play, pause, skip</span></summary>
+        <p id="spotify-status" class="small"></p>
+        <ol>
+          <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and log in with your Spotify account. Accept the terms if asked.</li>
+          <li>Tap <b>Create app</b>. Name: <code>Jarvis</code>. Description: <code>My assistant</code>.</li>
+          <li>In <b>Redirect URIs</b> enter exactly: <code id="spotify-redirect"></code> and tap <b>Add</b>.</li>
+          <li>Under “Which API/SDKs are you planning to use?” tick <b>Web API</b>. Agree to the terms and tap <b>Save</b>.</li>
+          <li>Open the app's <b>Settings</b>, copy the <b>Client ID</b> and paste it below. (Ignore the Client Secret; Jarvis doesn't need it.)</li>
+          <li>If your app has a <b>User Management</b> tab, add your own name and Spotify email there.</li>
+          <li>Tap <b>Connect Spotify</b> and then <b>Agree</b>. You'll come straight back here.</li>
+        </ol>
+        <label class="field"><span>Spotify Client ID</span>
+          <input id="spotify-client-id" type="text" placeholder="32 letters and numbers" autocapitalize="off" autocorrect="off" spellcheck="false" />
+        </label>
+        <div class="row">
+          <button id="spotify-connect" class="btn primary">Connect Spotify</button>
+          <button id="spotify-disconnect" class="btn">Disconnect</button>
+        </div>
+        <p class="small">Try: “play some study music”, “play Bohemian Rhapsody”, “pause”, “skip”, “what's playing?”. Spotify only allows play/pause control with <b>Premium</b>, and Spotify must be open on a device.</p>
+      </details>
+
+      <details class="guide">
+        <summary>🧩 <b>Skills</b> <span class="small">— connect any app with Shortcuts</span></summary>
+        <p class="small">Almost every app can do things through the <b>Shortcuts</b> app (Dark Mode, Focus, brightness, Notes, WhatsApp…). Make a shortcut, add it here with a description, and Jarvis will use it when it fits what you say.</p>
+        <ol>
+          <li>In Shortcuts, make a shortcut that does one job, for example one with <b>Set Appearance</b> → Dark, named <code>Jarvis Dark Mode</code>.</li>
+          <li>Add it below: the <b>exact</b> name, plus a short description like “switches the iPad to dark mode”.</li>
+          <li>Now just talk naturally: “it's a bit bright, switch to dark mode”. You can also say “run Jarvis Dark Mode”.</li>
+        </ol>
+        <p class="small">Ideas: <b>Set Focus</b> (homework focus), <b>Set Brightness</b>, <b>Set Volume</b>, <b>Set Wi-Fi</b>, <b>Create Note</b>, <b>Send Message</b>, <b>Play Music</b>, <b>Translate Text</b>, <b>Take Photo</b>. A shortcut can use what you said through <b>Shortcut Input</b>.</p>
+        <form id="skill-form" class="add-row" style="display:flex;flex-direction:column;gap:8px">
+          <input id="skill-name" type="text" placeholder="Exact shortcut name, e.g. Jarvis Dark Mode" autocapitalize="words" />
+          <input id="skill-desc" type="text" placeholder="What it does, e.g. switches the iPad to dark mode" />
+          <button class="btn primary">Add skill</button>
+        </form>
+        <ul id="skills-list" class="list"></ul>
+      </details>
     </div>
   </section>
 

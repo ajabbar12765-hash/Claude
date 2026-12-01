@@ -232,7 +232,7 @@ body.listening .talk-btn { border-color: #ff4d6d; background: linear-gradient(18
 .quiz-opt:disabled { cursor: default; }
 
 /* Dock */
-.dock { grid-area: dock; display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
+.dock { grid-area: dock; display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; }
 .dock button {
   display: flex; align-items: center; justify-content: center; gap: 8px;
   min-height: 60px; border-radius: 16px; border: 1px solid var(--line); background: var(--panel);
@@ -334,7 +334,7 @@ select { appearance: none; -webkit-appearance: none; }
   border: 1px solid var(--line); background: rgba(2,12,22,.85); font-size: 14px; font-weight: 600; letter-spacing: 1px; color: var(--dim);
 }
 
-@media (max-width: 760px) { .dock button { flex-direction: column; gap: 2px; font-size: 13px; } }
+@media (max-width: 900px) { .dock button { flex-direction: column; gap: 2px; font-size: 14px; } }
 
 .guide { border: 1px solid var(--line); border-radius: 14px; padding: 10px 16px; background: var(--panel); }
 .guide summary { min-height: 44px; display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 19px; }
@@ -342,3 +342,5 @@ select { appearance: none; -webkit-appearance: none; }
 .guide code { background: rgba(41,211,255,.15); color: var(--cyan-soft); padding: 1px 6px; border-radius: 6px; font-size: 17px; -webkit-user-select: all; user-select: all; }
 .guide.plain p { margin: 8px 0; line-height: 1.35; }
 .test-link { display: inline-flex; align-items: center; text-decoration: none; color: var(--text); margin-bottom: 6px; }
+
+.guide a { color: var(--cyan-soft); }

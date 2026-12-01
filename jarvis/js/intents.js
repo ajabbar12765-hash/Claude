@@ -64,6 +64,32 @@ export function parseIntent(raw) {
   if (/^(?:stop|end|quit|cancel|finish)(?: the)? quiz$/.test(l))
     return { type: "quiz-stop" };
 
+  // Google Classroom: homework
+  if (/^(?:what|what's|whats|do i have|have i got|any|is there|is anything|show|check|list|read|tell me)\b.*\b(?:homework|assignments?|coursework|due)\b/.test(l) && !/\bhelp\b|\bexplain\b/.test(l))
+    return { type: "homework" };
+
+  // Gmail
+  if (/^(?:check|read|any|do i have|have i got|what|what's|show|open)\b.*\b(?:e-?mails?|inbox|gmail)\b/.test(l) && !/\b(?:write|draft|send)\b/.test(l))
+    return { type: "email-read" };
+
+  // Calendar
+  if (/\b(?:calendar|schedule|diary|plans|planned|am i free|am i busy)\b/.test(l) && !/^(?:add|put|book|schedule|create|remind|set|make|email|e-mail|text|message|write|draft)\b/.test(l) ||
+      /^what(?:'s| is| do i have)? (?:on|happening)\b.*\b(?:today|tonight|tomorrow|this week|next week|weekend|monday|tuesday|wednesday|thursday|friday|saturday|sunday)\b/.test(l))
+    return { type: "calendar-read", text: l };
+
+  // Spotify / music
+  if (/^(?:pause|stop)(?: the)? (?:music|song|spotify|playback|track)$/.test(l) || (l === "pause")) return { type: "music", cmd: "pause" };
+  if (/^(?:resume|continue|unpause|keep playing)(?: the)?(?: music| song| spotify| playback)?$/.test(l) || /^play(?: some)? (?:music|spotify)$/.test(l)) return { type: "music", cmd: "play" };
+  if (/^(?:skip|next)(?: (?:song|track|this|this song|it))?$/.test(l)) return { type: "music", cmd: "next" };
+  if (/^(?:previous|last|go back)(?: (?:song|track))?$|^play the (?:previous|last) (?:song|track)$/.test(l)) return { type: "music", cmd: "previous" };
+  if (/^(?:what's|what is|whats) (?:this song|playing|this track|the song|on spotify)|^what song is (?:this|playing)|^who sings this/.test(l)) return { type: "music", cmd: "now" };
+  if ((m = t.match(/^play\s+(.+?)(?:\s+on spotify)?$/i)) && !/^(?:a game|games?|with|outside|football|tag)\b/i.test(m[1]))
+    return { type: "music", cmd: "search", query: m[1].replace(/^(?:some|a bit of|a little|my|me)\s+/i, "") };
+
+  // Run any shortcut by name: "run Homework Focus", "run my dark mode shortcut"
+  if ((m = t.match(/^run\s+(?:the\s+|my\s+)?(?:shortcut\s+)?(.+?)(?:\s+shortcut)?$/i)))
+    return { type: "run-shortcut", name: m[1] };
+
   // Timers
   if (/^(?:cancel|stop|end|clear|delete)(?: the| my)? timer$/.test(l)) return { type: "timer-cancel" };
   if (/^(?:how (?:long|much time)(?: is)? (?:left|remaining)|how's my timer|check(?: the| my)? timer)/.test(l)) return { type: "timer-check" };

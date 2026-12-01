@@ -9,6 +9,9 @@ import {
   SHORTCUTS, looksLikeAction, extractAction, toDate, forShortcuts, forShortcutsTime, spokenWhen,
   shortcutURL, mailURL, smsURL, sampleReminder, sampleAlarm, sampleEvent,
 } from "./actions.js";
+import * as G from "./google.js";
+import * as Spotify from "./spotify.js";
+import { getSkills, addSkill, removeSkill, skillsPrompt, parseRun } from "./skills.js";
 import { parseDuration, describe, startTimer, cancelTimer, getTimer, remaining, setupTimer, unlockAudio } from "./timer.js";
 import { startQuiz, inQuiz, currentQuiz, endQuiz, question, questionSpeech, parseAnswer, answer, next, finalSpeech, LETTERS } from "./quiz.js";
 import {
@@ -52,6 +55,7 @@ export function openScreen(id) {
   $("#" + id).classList.remove("hidden");
   if (id === "settings-screen") { refreshSettingsForm(); refreshModels(); fillVoiceSelect(); }
   if (id === "tools-screen") refreshToolLinks();
+  if (id === "connect-screen") refreshConnect();
 }
 export function closeScreens() {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
@@ -194,6 +198,13 @@ async function handle(text) {
     // 4) Otherwise, chat with Gemini
     const answer = await ask(text, { context: buildContext() });
     busy = false;
+    const run = parseRun(answer); // Gemini chose one of Sir's Shortcut skills
+    if (run) {
+      const name = run.skill ? run.skill.name : run.name;
+      await say(run.rest || "Right away, Sir.");
+      await runShortcut(shortcutURL(name, run.input), name, `Tap to run ${name}`);
+      return;
+    }
     await say(answer);
   } catch (e) {
     busy = false;
@@ -307,6 +318,47 @@ async function runIntent(intent, userText) {
       return true;
     }
 
+    case "homework":
+      await withGoogle("classroom", userText, async () => {
+        showReply("Checking Classroom…");
+        const list = await G.homework();
+        await reply(userText, homeworkSpeech(list));
+      });
+      return true;
+
+    case "calendar-read": {
+      if (!G.serviceOn("calendar")) return false;
+      await withGoogle("calendar", userText, async () => {
+        const r = calendarRange(intent.text);
+        const evs = await G.events(r.from, r.to);
+        await reply(userText, calendarSpeech(evs, r));
+      });
+      return true;
+    }
+
+    case "email-read":
+      await withGoogle("gmail", userText, async () => {
+        const { mails, total } = await G.unreadEmails();
+        if (!mails.length) { await reply(userText, "No new emails in the last few days, Sir. Blissful quiet."); return; }
+        const list = mails.slice(0, 4).map((m) => `from ${m.from}: ${m.subject}`);
+        await reply(userText, `You have ${total > mails.length ? "about " + total : mails.length} unread email${mails.length > 1 ? "s" : ""}, Sir. ${speakList(list).replace(/^f/, "F")}.`);
+      });
+      return true;
+
+    case "music":
+      await music(intent, userText);
+      return true;
+
+    case "run-shortcut": {
+      const spoken = intent.name.toLowerCase();
+      const skill = getSkills().find((s) => s.name.toLowerCase() === spoken) ||
+        getSkills().find((s) => s.name.toLowerCase().includes(spoken) || spoken.includes(s.name.toLowerCase()));
+      const name = skill ? skill.name : intent.name;
+      await reply(userText, `Running ${name}, Sir.`);
+      await runShortcut(shortcutURL(name, ""), name, `Tap to run ${name}`);
+      return true;
+    }
+
     case "hush":
       stopSpeaking(); setState("idle");
       return true;
@@ -401,6 +453,14 @@ async function doAction(userText) {
     case "event": {
       if (!when) { await reply(userText, `When is "${title || "it"}", Sir? Give me a day and a time.`); return true; }
       const end = new Date(when.getTime() + (Number(a.durationMinutes) || 60) * 60000);
+      if (G.serviceOn("calendar")) {
+        // Google Calendar is connected: add it directly, no Shortcut needed
+        await withGoogle("calendar", userText, async () => {
+          await G.addEvent(title || "Event", when, end);
+          await reply(userText, `Added "${title}" to your Google Calendar for ${spokenWhen(when)}, Sir.`);
+        });
+        return true;
+      }
       const url = shortcutURL(SHORTCUTS.event, { title: title || "Event", start: forShortcuts(when), end: forShortcuts(end) });
       await reply(userText, `Added "${title}" to your calendar for ${spokenWhen(when)}, Sir.`);
       await runShortcut(url, "Calendar");
@@ -431,15 +491,26 @@ async function doAction(userText) {
 const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 
 // Run a shortcut; if Safari blocks the jump, show a button to tap instead.
-async function runShortcut(url, label) {
+async function runShortcut(url, label, buttonText) {
   const left = await tryOpen(url);
   if (!left) {
-    showButtons([{ label: `⚡︎ Tap to add ${label}`, url }, { label: "Setup help", url: "#tools" , secondary: true }]);
+    showButtons([{ label: `⚡︎ ${buttonText || "Tap to add " + label}`, url }, { label: "Setup help", url: "#tools" , secondary: true }]);
   }
 }
 $("#open-fallback").addEventListener("click", (e) => {
   const a = e.target.closest("a");
-  if (a && a.getAttribute("href") === "#tools") { e.preventDefault(); openScreen("tools-screen"); }
+  const href = a && a.getAttribute("href");
+  if (href === "#tools") { e.preventDefault(); openScreen("tools-screen"); }
+  else if (href === "#connect") { e.preventDefault(); hideOpenFallback(); openScreen("connect-screen"); }
+  else if (href === "#google") {
+    // This tap lets Google show its sign-in window to renew Jarvis's pass
+    e.preventDefault();
+    G.connect().then(() => {
+      hideOpenFallback();
+      const retry = pendingGoogle; pendingGoogle = null;
+      if (retry) retry();
+    }).catch((err) => toast(err.message, 5000));
+  }
   else if (a && a.getAttribute("href") === "#calc") { e.preventDefault(); hideOpenFallback(); openScreen("calc-screen"); }
   else if (a) setTimeout(hideOpenFallback, 1500);
 });
@@ -571,6 +642,193 @@ $("#memory-form").addEventListener("submit", (e) => {
 
 setupCalculator($("#calc-display"), $("#calc-keys"));
 
+// =====================================================================
+//  Connected accounts: Google (Classroom, Calendar, Gmail), Spotify, Skills
+// =====================================================================
+const GOOGLE_NAMES = { classroom: "Google Classroom", calendar: "Google Calendar", gmail: "Gmail" };
+let pendingGoogle = null;
+
+// Run something that needs Google; handles "not connected" and "pass expired" for you.
+async function withGoogle(service, userText, fn) {
+  if (!G.serviceOn(service)) {
+    await reply(userText, `${GOOGLE_NAMES[service]} isn't connected yet, Sir. Tap Connect at the bottom of the screen and I'll walk you through it.`);
+    showButtons([{ label: "⇄︎ Connect apps", url: "#connect" }]);
+    return;
+  }
+  try {
+    await fn();
+  } catch (e) {
+    if (e.kind === "google-auth") {
+      // Google passes last an hour, and Safari needs a tap to renew one.
+      pendingGoogle = () => withGoogle(service, userText, fn).catch((err) => say(friendlyError(err)));
+      busy = false;
+      await say("Google needs a quick tap to renew my pass, Sir. Tap the button and I'll carry on.");
+      showButtons([{ label: "🔑︎ Tap to reconnect Google", url: "#google" }]);
+      return;
+    }
+    if (e.kind === "google-forbidden") {
+      await reply(userText, `Google said no, Sir: ${e.message} If this is a school account, the school may block outside apps.`);
+      return;
+    }
+    throw e;
+  }
+}
+
+function spokenDay(d) {
+  const now = new Date();
+  const day0 = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day0(d) - day0(now)) / 86400000);
+  if (diff === 0) return "today";
+  if (diff === 1) return "tomorrow";
+  if (diff === -1) return "yesterday";
+  if (diff > 1 && diff < 7) return d.toLocaleDateString("en-GB", { weekday: "long" });
+  return d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+}
+const timeWords = (d) => d.toLocaleTimeString("en-US", { hour: "numeric", minute: d.getMinutes() ? "2-digit" : undefined, hour12: true }).toLowerCase();
+
+function homeworkSpeech(list) {
+  if (!list.length) return "Nothing outstanding in Classroom, Sir. Either you're on top of things, or your teachers are feeling generous.";
+  const now = Date.now();
+  const overdue = list.filter((w) => w.due < now);
+  const soon = list.filter((w) => w.due >= now);
+  const parts = [];
+  if (overdue.length) parts.push(`${overdue.length} piece${overdue.length > 1 ? "s are" : " is"} overdue: ${speakList(overdue.slice(0, 3).map((w) => `${w.title} for ${w.course}`))}.`);
+  if (soon.length) parts.push(`Coming up: ${speakList(soon.slice(0, 5).map((w) => `${w.title} for ${w.course}, due ${spokenDay(w.due)}`))}.`);
+  if (soon.length > 5) parts.push(`And ${soon.length - 5} more after that.`);
+  return parts.join(" ") + (overdue.length ? " I'd tackle the overdue ones first, Sir." : "");
+}
+
+function calendarRange(text) {
+  const now = new Date();
+  const sod = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+  const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+  const days = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+  const dayIdx = days.findIndex((d) => text.includes(d));
+  if (/tomorrow/.test(text)) return { from: addDays(sod(now), 1), to: addDays(sod(now), 2), label: "tomorrow" };
+  if (/weekend/.test(text)) {
+    if (now.getDay() === 0) return { from: now, to: addDays(sod(now), 1), label: "for the rest of the weekend" };
+    const sat = addDays(sod(now), 6 - now.getDay());
+    return { from: sat < now ? now : sat, to: addDays(sat, 2), label: "this weekend" };
+  }
+  if (/next week/.test(text)) { const mon = addDays(sod(now), ((8 - now.getDay()) % 7) || 7); return { from: mon, to: addDays(mon, 7), label: "next week" }; }
+  if (/week/.test(text)) return { from: now, to: addDays(sod(now), 7), label: "in the next seven days" };
+  if (dayIdx >= 0) {
+    const d = addDays(sod(now), (dayIdx - now.getDay() + 7) % 7);
+    return { from: d < now ? now : d, to: addDays(d, 1), label: `on ${days[dayIdx][0].toUpperCase() + days[dayIdx].slice(1)}` };
+  }
+  return { from: now, to: addDays(sod(now), 1), label: "for the rest of today" };
+}
+
+function calendarSpeech(evs, r) {
+  if (!evs.length) return `Nothing on your calendar ${r.label}, Sir. A clean slate.`;
+  const multiDay = r.to - r.from > 86400000 * 1.5;
+  const items = evs.slice(0, 6).map((e) => {
+    const when = e.allDay ? (multiDay ? spokenDay(e.start) : "all day")
+      : (multiDay ? `${spokenDay(e.start)} at ${timeWords(e.start)}` : `at ${timeWords(e.start)}`);
+    return `${e.title} ${when}`;
+  });
+  return `${r.label[0].toUpperCase() + r.label.slice(1)} you have ${speakList(items)}.` + (evs.length > 6 ? ` Plus ${evs.length - 6} more.` : "");
+}
+
+async function music(intent, userText) {
+  if (!Spotify.isConnected()) {
+    if (intent.cmd === "pause") { stopSpeaking(); setState("idle"); return; }
+    await reply(userText, "Spotify isn't connected yet, Sir, so I'll simply open the app. Connect it on the Connect screen and I can play, pause and skip for you.");
+    await openApp(APPS.find((a) => a.key === "spotify"), true);
+    return;
+  }
+  try {
+    switch (intent.cmd) {
+      case "play": await Spotify.play(); await reply(userText, "Resuming your music, Sir."); break;
+      case "pause": await Spotify.pause(); await reply(userText, "Paused, Sir."); break;
+      case "next": await Spotify.next(); await reply(userText, "Skipping ahead, Sir."); break;
+      case "previous": await Spotify.previous(); await reply(userText, "Going back one, Sir."); break;
+      case "now": {
+        const n = await Spotify.nowPlaying();
+        await reply(userText, n ? `This is ${n.name} by ${n.by}, Sir.` : "Nothing is playing at the moment, Sir.");
+        break;
+      }
+      case "search": {
+        showReply(`Finding ${intent.query} on Spotify…`);
+        const r = await Spotify.play(intent.query);
+        await reply(userText, r.none ? `I couldn't find "${intent.query}" on Spotify, Sir.`
+          : r.playlist ? `Playing the playlist ${r.name}, Sir.` : `Playing ${r.name} by ${r.by}, Sir.`);
+        break;
+      }
+    }
+  } catch (e) {
+    await reply(userText, Spotify.spotifyErrorMessage(e));
+    if (e.kind === "spotify-no-device") showButtons([{ label: "♫︎ Open Spotify", url: "spotify://" }]);
+    if (e.kind === "spotify-auth") showButtons([{ label: "⇄︎ Reconnect", url: "#connect" }]);
+  }
+}
+
+// ---------- The Connect screen ----------
+function refreshConnect() {
+  const g = G.getConfig();
+  $("#google-client-id").value = g.clientId;
+  document.querySelectorAll("[data-gservice]").forEach((cb) => { cb.checked = !!g.services[cb.dataset.gservice]; });
+  $("#google-origin").textContent = location.origin;
+  const gs = $("#google-status");
+  gs.textContent = G.isConnected() ? (G.hasToken() ? "Connected ✓" : "Connected ✓ (Google asks for a quick tap about once an hour)") : "Not connected yet";
+  gs.className = "small " + (G.isConnected() ? "ok" : "");
+  if (g.clientId) G.loadGoogleLibrary().catch(() => {});
+
+  $("#spotify-client-id").value = Spotify.getConfig().clientId;
+  $("#spotify-redirect").textContent = Spotify.redirectUri();
+  const ss = $("#spotify-status");
+  ss.textContent = Spotify.isConnected() ? "Connected ✓" : "Not connected yet";
+  ss.className = "small " + (Spotify.isConnected() ? "ok" : "");
+  renderSkills();
+}
+
+function saveGoogleForm() {
+  const services = {};
+  document.querySelectorAll("[data-gservice]").forEach((cb) => { services[cb.dataset.gservice] = cb.checked; });
+  G.setConfig({ clientId: $("#google-client-id").value.trim(), services });
+}
+$("#google-client-id").addEventListener("change", () => { saveGoogleForm(); G.loadGoogleLibrary().catch(() => {}); });
+document.querySelectorAll("[data-gservice]").forEach((cb) => cb.addEventListener("change", saveGoogleForm));
+$("#google-connect").addEventListener("click", () => {
+  saveGoogleForm();
+  G.connect()
+    .then(() => { refreshConnect(); toast("Google connected, Sir."); })
+    .catch((err) => { toast(err.message, 6000); refreshConnect(); });
+});
+$("#google-disconnect").addEventListener("click", () => { G.disconnect(); refreshConnect(); toast("Google disconnected."); });
+
+$("#spotify-connect").addEventListener("click", () => {
+  Spotify.setConfig({ clientId: $("#spotify-client-id").value.trim() });
+  Spotify.connect().catch((err) => toast(err.message, 6000));
+});
+$("#spotify-disconnect").addEventListener("click", () => { Spotify.disconnect(); refreshConnect(); toast("Spotify disconnected."); });
+
+function renderSkills() {
+  const list = getSkills();
+  $("#skills-list").innerHTML = list.length
+    ? list.map((s) => `<li><span class="txt"><b>${escapeHtml(s.name)}</b><br><span class="small">${escapeHtml(s.desc)}</span></span><button data-id="${s.id}" aria-label="Delete">✕</button></li>`).join("")
+    : `<li class="empty">No skills yet. Add your first one above.</li>`;
+}
+$("#skills-list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) { removeSkill(b.dataset.id); renderSkills(); } });
+$("#skill-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const name = $("#skill-name").value.trim(), desc = $("#skill-desc").value.trim();
+  if (!name || !desc) { toast("Add both the shortcut's exact name and what it does."); return; }
+  addSkill(name, desc);
+  $("#skill-name").value = ""; $("#skill-desc").value = "";
+  renderSkills();
+});
+
+// Coming back from Spotify's login page?
+Spotify.handleRedirect().then((r) => {
+  if (!r) return;
+  openScreen("connect-screen");
+  if (r === "connected") { toast("Spotify connected, Sir. Try saying: play some study music.", 6000); showReply("Spotify is connected, Sir. Try: play some study music."); }
+  else toast("Spotify didn't connect: " + r.replace(/^error: /, ""), 6000);
+}).catch((err) => toast("Spotify didn't connect: " + err.message, 6000));
+if (G.getConfig().clientId) G.loadGoogleLibrary().catch(() => {});
+
+
 // ---------- Tap to talk ----------
 async function toggleListening() {
   unlockSpeech();
@@ -634,6 +892,9 @@ function buildContext() {
   let c = "";
   if (facts.length) c += `\nFacts Sir asked you to remember (written from Sir's point of view, so "my" means Sir's):\n- ${facts.map((f) => f.text).join("\n- ")}\nUse these naturally when relevant; don't list them unprompted.`;
   c += todos.length ? `\nSir's current to-do list: ${todos.map((t) => t.text).join("; ")}.` : "\nSir's to-do list is empty.";
+  c += skillsPrompt();
+  const linked = [G.serviceOn("classroom") && "Google Classroom", G.serviceOn("calendar") && "Google Calendar", G.serviceOn("gmail") && "Gmail", Spotify.isConnected() && "Spotify"].filter(Boolean);
+  if (linked.length) c += `\nConnected accounts the app can use when Sir asks: ${linked.join(", ")}.`;
   if (inQuiz()) c += `\nA quiz on ${currentQuiz().topic} is in progress; the current question is: "${question().q}". Do not reveal the answer — give a hint if asked.`;
   return c;
 }

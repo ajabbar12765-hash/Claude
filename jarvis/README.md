@@ -6,6 +6,7 @@ A voice assistant web app for iPad Safari. It is plain HTML, CSS and JavaScript,
 - **Voice:** Safari speech recognition (tap to talk) and speech synthesis (British male voice).
 - **Features:** school helper and quizzes, daily briefing with Open-Meteo weather, to-do list, memory, and app launcher.
 - **Work tools:** live Google search; timers; real reminders, alarms and calendar events (through three small iPad Shortcuts, with setup steps on the in-app Work Tools screen); emails and texts drafted for you to check and send.
+- **Connected apps:** Google Classroom (homework due), Google Calendar, Gmail and Spotify, plus Skills (any app through your own Shortcuts). Setup steps are on the in-app Connect screen.
 
 ## Files
 | File | Job |
@@ -22,4 +23,7 @@ A voice assistant web app for iPad Safari. It is plain HTML, CSS and JavaScript,
 | `js/quiz.js` | Quiz mode |
 | `js/actions.js` | Reminders, alarms, calendar (via Shortcuts), email and text drafts |
 | `js/timer.js` | Countdown timers |
+| `js/google.js` | Google Classroom, Calendar and Gmail (you sign in on Google's page; token stays on the device) |
+| `js/spotify.js` | Spotify playback control (PKCE sign-in) |
+| `js/skills.js` | Your own Shortcuts as skills Gemini can choose |
 | `sw.js`, `manifest.webmanifest` | Make it installable (PWA) |
