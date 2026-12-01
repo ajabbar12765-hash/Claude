@@ -9,7 +9,7 @@
 
   <!-- These make it feel like a real app when added to the Home Screen -->
   <link rel="manifest" href="manifest.webmanifest" />
-  <meta name="theme-color" content="#02060d" />
+  <meta name="theme-color" content="#0b0d14" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -19,11 +19,37 @@
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700&family=Rajdhani:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="style.css" />
 </head>
 <body class="idle">
-  <div class="bg-grid" aria-hidden="true"></div>
+  <!-- Line icons (drawn in the style of the Lucide icon set). Used with <svg class="i"><use href="#i-name"/></svg> -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="m22 2-7 20-4-9-9-4Z"/><path d="M22 2 11 13"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></symbol>
+      <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></symbol>
+      <symbol id="i-list" viewBox="0 0 24 24"><path d="m3 17 2 2 4-4"/><path d="m3 7 2 2 4-4"/><path d="M13 6h8M13 12h8M13 18h8"/></symbol>
+      <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></symbol>
+      <symbol id="i-wrench" viewBox="0 0 24 24"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></symbol>
+      <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></symbol>
+      <symbol id="i-play" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="4"/><path d="m10 9 5 3-5 3Z"/></symbol>
+      <symbol id="i-map" viewBox="0 0 24 24"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3Z"/><path d="M9 3v15M15 6v15"/></symbol>
+      <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></symbol>
+      <symbol id="i-cap" viewBox="0 0 24 24"><path d="M22 10 12 5 2 10l10 5 10-5Z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></symbol>
+      <symbol id="i-calc" viewBox="0 0 24 24"><rect width="16" height="20" x="4" y="2" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/></symbol>
+      <symbol id="i-cog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7.5"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.93 4.93l1.77 1.77M17.3 17.3l1.77 1.77M4.93 19.07l1.77-1.77M17.3 6.7l1.77-1.77"/></symbol>
+      <symbol id="i-app" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="5"/></symbol>
+      <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/></symbol>
+      <symbol id="i-key" viewBox="0 0 24 24"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-10 6L2 7"/></symbol>
+      <symbol id="i-message" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2M10 2h4"/></symbol>
+    </defs>
+  </svg>
 
   <main id="hud">
     <!-- ===== Top bar: clock + status ===== -->
@@ -35,12 +61,12 @@
       <div class="top-right">
         <div class="status">
           <span class="status-dot"></span>
-          <span id="status-text">ONLINE</span>
+          <span id="status-text">Ready</span>
         </div>
         <div id="timer" class="timer hidden">
-          <span class="timer-label">TIMER</span>
+          <svg class="i"><use href="#i-timer"/></svg>
           <span class="timer-time">0:00</span>
-          <button class="timer-cancel" aria-label="Cancel timer">✕</button>
+          <button class="timer-cancel" aria-label="Cancel timer"><svg class="i"><use href="#i-x"/></svg></button>
         </div>
       </div>
     </header>
@@ -48,40 +74,27 @@
     <!-- ===== The glowing rings (pure SVG, original design) ===== -->
     <section class="core-wrap">
       <button id="core" class="core" aria-label="Tap to talk">
-        <svg viewBox="0 0 400 400" aria-hidden="true">
-          <defs>
-            <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
-              <stop offset="0%" stop-color="#bff6ff" stop-opacity="0.95" />
-              <stop offset="35%" stop-color="#29d3ff" stop-opacity="0.55" />
-              <stop offset="100%" stop-color="#0077ff" stop-opacity="0" />
-            </radialGradient>
-            <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-              <feGaussianBlur stdDeviation="3" result="b" />
-              <feMerge><feMergeNode in="b" /><feMergeNode in="SourceGraphic" /></feMerge>
-            </filter>
-          </defs>
-
-          <g filter="url(#glow)" fill="none" stroke-linecap="round">
-            <!-- outer tick ring -->
-            <g class="ring r1"><circle cx="200" cy="200" r="190" stroke="#1fb8ff" stroke-width="2" stroke-dasharray="2 10" opacity=".7" /></g>
-            <!-- long arcs -->
-            <g class="ring r2"><circle cx="200" cy="200" r="172" stroke="#3fe0ff" stroke-width="5" stroke-dasharray="180 60 40 60 120 80" /></g>
-            <!-- thin full ring -->
-            <g class="ring r3"><circle cx="200" cy="200" r="155" stroke="#0a8cff" stroke-width="1.5" opacity=".6" /></g>
-            <!-- segmented ring -->
-            <g class="ring r4"><circle cx="200" cy="200" r="140" stroke="#5ff0ff" stroke-width="12" stroke-dasharray="24 14" opacity=".55" /></g>
-            <!-- counter arcs -->
-            <g class="ring r5"><circle cx="200" cy="200" r="118" stroke="#29d3ff" stroke-width="3" stroke-dasharray="90 40 10 40" /></g>
-            <!-- inner dotted ring -->
-            <g class="ring r6"><circle cx="200" cy="200" r="98" stroke="#9ff7ff" stroke-width="3" stroke-dasharray="1 9" /></g>
-          </g>
-
-          <!-- glowing centre -->
-          <circle class="core-glow" cx="200" cy="200" r="88" fill="url(#coreGlow)" />
-          <circle class="core-ring" cx="200" cy="200" r="70" fill="none" stroke="#bff6ff" stroke-width="2" />
-          <text class="core-label" x="200" y="208" text-anchor="middle">JARVIS</text>
-        </svg>
-      </button>
+          <div class="core-halo"></div>
+          <div class="ring r1"><div class="boost"><div class="spin"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="190" stroke="#2aa9e0" stroke-width="8" stroke-dasharray="2 10" opacity="0.14"/><circle cx="200" cy="200" r="190" stroke="#2aa9e0" stroke-width="2" stroke-dasharray="2 10" opacity="0.75"/></svg></div></div></div>
+          <div class="ring r2"><div class="boost"><div class="spin"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="172" stroke="#41d8fb" stroke-width="11" stroke-dasharray="180 60 40 60 120 80" opacity="0.18"/><circle cx="200" cy="200" r="172" stroke="#41d8fb" stroke-width="5" stroke-dasharray="180 60 40 60 120 80" opacity="1"/></svg></div></div></div>
+          <div class="ring r3"><div class="boost"><div class="spin"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="155" stroke="#1784d8" stroke-width="7.5" opacity="0.11"/><circle cx="200" cy="200" r="155" stroke="#1784d8" stroke-width="1.5" opacity="0.6"/></svg></div></div></div>
+          <div class="ring r4"><div class="boost"><div class="spin"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="140" stroke="#63e6fb" stroke-width="18" stroke-dasharray="24 14" opacity="0.09"/><circle cx="200" cy="200" r="140" stroke="#63e6fb" stroke-width="12" stroke-dasharray="24 14" opacity="0.5"/></svg></div></div></div>
+          <div class="ring r5"><div class="boost"><div class="spin"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="118" stroke="#35cdf5" stroke-width="9" stroke-dasharray="90 40 10 40" opacity="0.17"/><circle cx="200" cy="200" r="118" stroke="#35cdf5" stroke-width="3" stroke-dasharray="90 40 10 40" opacity="0.95"/></svg></div></div></div>
+          <div class="ring r6"><div class="boost"><div class="spin"><svg viewBox="0 0 400 400"><circle cx="200" cy="200" r="98" stroke="#a6f0fb" stroke-width="9" stroke-dasharray="1 9" opacity="0.16"/><circle cx="200" cy="200" r="98" stroke="#a6f0fb" stroke-width="3" stroke-dasharray="1 9" opacity="0.9"/></svg></div></div></div>
+          <div class="core-listen"><span></span><span></span></div>
+          <svg class="core-center" viewBox="0 0 400 400" aria-hidden="true">
+            <defs>
+              <radialGradient id="coreGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#d7f8ff" stop-opacity="0.95" />
+                <stop offset="38%" stop-color="#3fcff5" stop-opacity="0.5" />
+                <stop offset="100%" stop-color="#0a6fd0" stop-opacity="0" />
+              </radialGradient>
+            </defs>
+            <circle class="core-glow" cx="200" cy="200" r="88" fill="url(#coreGlow)" />
+            <circle class="core-ring" cx="200" cy="200" r="70" fill="none" stroke="#cdf6ff" stroke-width="2" />
+            <text class="core-label" x="200" y="207" text-anchor="middle">JARVIS</text>
+          </svg>
+        </button>
     </section>
 
     <!-- ===== Reply + controls ===== -->
@@ -89,7 +102,7 @@
       <div id="heard" class="heard" aria-live="polite"></div>
       <div class="reply-wrap">
         <div id="reply" class="reply" aria-live="polite">Good day, Sir. Tap the button to speak.</div>
-        <button id="copy-reply" class="copy-btn" aria-label="Copy reply">Copy</button>
+        <button id="copy-reply" class="copy-btn" aria-label="Copy reply"><svg class="i"><use href="#i-copy"/></svg></button>
       </div>
 
       <!-- Quiz answers appear here -->
@@ -103,15 +116,13 @@
       <div id="open-fallback" class="open-fallback hidden"></div>
 
       <button id="talk" class="talk-btn">
-        <span class="mic" aria-hidden="true">
-          <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.92V21h2v-2.08A7 7 0 0 0 19 12h-2Z"/></svg>
-        </span>
-        <span id="talk-label">TAP TO TALK</span>
+        <svg class="i" aria-hidden="true"><use href="#i-mic"/></svg>
+        <span id="talk-label">Tap to talk</span>
       </button>
 
       <form id="text-form" class="text-form" autocomplete="off">
-        <input id="text-input" type="text" placeholder="Or type to Jarvis…" enterkeyhint="send" />
-        <button type="submit" class="send-btn" aria-label="Send">➤</button>
+        <input id="text-input" type="text" placeholder="Type to Jarvis" enterkeyhint="send" />
+        <button type="submit" class="send-btn" aria-label="Send"><svg class="i"><use href="#i-send"/></svg></button>
       </form>
 
       <div class="apps" id="apps"></div>
@@ -119,12 +130,12 @@
 
     <!-- ===== Bottom navigation ===== -->
     <nav class="dock">
-      <button data-action="briefing"><span>☀︎</span>Briefing</button>
-      <button data-open="todo-screen"><span>☑︎</span>To-Do</button>
-      <button data-open="memory-screen"><span>◉</span>Memory</button>
-      <button data-open="tools-screen"><span>⚒︎</span>Tools</button>
-      <button data-open="connect-screen"><span>⇄︎</span>Connect</button>
-      <button data-open="settings-screen"><span>⚙︎</span>Settings</button>
+      <button data-action="briefing"><svg class="i"><use href="#i-sun"/></svg>Briefing</button>
+      <button data-open="todo-screen"><svg class="i"><use href="#i-list"/></svg>To-Do</button>
+      <button data-open="memory-screen"><svg class="i"><use href="#i-user"/></svg>Memory</button>
+      <button data-open="tools-screen"><svg class="i"><use href="#i-wrench"/></svg>Tools</button>
+      <button data-open="connect-screen"><svg class="i"><use href="#i-plug"/></svg>Connect</button>
+      <button data-open="settings-screen"><svg class="i"><use href="#i-sliders"/></svg>Settings</button>
     </nav>
   </main>
 
@@ -132,8 +143,8 @@
   <section id="settings-screen" class="screen hidden" role="dialog" aria-label="Settings">
     <div class="sheet">
       <header class="sheet-head">
-        <h2>SETTINGS</h2>
-        <button class="close" data-close aria-label="Close">✕</button>
+        <h2>Settings</h2>
+        <button class="close" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
 
       <div id="welcome" class="welcome hidden">
@@ -196,8 +207,8 @@
   <section id="memory-screen" class="screen hidden" role="dialog" aria-label="Memory">
     <div class="sheet">
       <header class="sheet-head">
-        <h2>MEMORY</h2>
-        <button class="close" data-close aria-label="Close">✕</button>
+        <h2>Memory</h2>
+        <button class="close" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <p class="small">Things I remember about you, Sir. Say “remember that …” to add more.</p>
       <form id="memory-form" class="row add-row">
@@ -212,8 +223,8 @@
   <section id="todo-screen" class="screen hidden" role="dialog" aria-label="To-do list">
     <div class="sheet">
       <header class="sheet-head">
-        <h2>TO-DO LIST</h2>
-        <button class="close" data-close aria-label="Close">✕</button>
+        <h2>To-do list</h2>
+        <button class="close" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <p class="small">Say “add … to my list”, “what's on my list” or “remove …”.</p>
       <form id="todo-form" class="row add-row">
@@ -229,13 +240,13 @@
   <section id="tools-screen" class="screen hidden" role="dialog" aria-label="Work tools">
     <div class="sheet">
       <header class="sheet-head">
-        <h2>WORK TOOLS</h2>
-        <button class="close" data-close aria-label="Close">✕</button>
+        <h2>Work tools</h2>
+        <button class="close" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <p class="small">Websites aren't allowed to touch your Reminders, Clock or Calendar. So Jarvis asks the <b>Shortcuts</b> app to do it. Make these small shortcuts once (a minute or two each). The names must match <b>exactly</b>. Then tap <b>Test</b>.</p>
 
       <details class="guide" open>
-        <summary>⏰ <b>Jarvis Alarm</b> <span class="small">— easiest, start here</span></summary>
+        <summary><b>Jarvis Alarm</b> <span class="small">— easiest, start here</span></summary>
         <ol>
           <li>Open the <b>Shortcuts</b> app and tap <b>+</b> (top right).</li>
           <li>Tap the name at the top, choose <b>Rename</b>, and type <code>Jarvis Alarm</code>.</li>
@@ -247,7 +258,7 @@
       </details>
 
       <details class="guide">
-        <summary>🔔 <b>Jarvis Reminder</b></summary>
+        <summary><b>Jarvis Reminder</b></summary>
         <ol>
           <li>Shortcuts → <b>+</b> → rename it <code>Jarvis Reminder</code>.</li>
           <li>Add <b>Get Dictionary from Input</b>. (It should say “Get dictionary from <b>Shortcut Input</b>”.)</li>
@@ -262,7 +273,7 @@
       </details>
 
       <details class="guide">
-        <summary>📅 <b>Jarvis Event</b></summary>
+        <summary><b>Jarvis Event</b></summary>
         <ol>
           <li>Shortcuts → <b>+</b> → rename it <code>Jarvis Event</code>.</li>
           <li>Exactly like the reminder: <b>Get Dictionary from Input</b>, then three pairs of <b>Get Dictionary Value</b> + <b>Set Variable</b> for the keys <code>title</code>, <code>start</code> and <code>end</code> (variables <code>Title</code>, <code>Start</code>, <code>End</code>). Remember to point each Get Dictionary Value back at the <b>Dictionary</b>.</li>
@@ -273,7 +284,7 @@
       </details>
 
       <details class="guide">
-        <summary>📱 <b>Open any app</b> <span class="small">— Calculator, iPad Settings and more</span></summary>
+        <summary><b>Open any app</b> <span class="small">— Calculator, iPad Settings and more</span></summary>
         <p class="small">Apple gives websites no link to some apps (like Calculator and Settings). A one-step shortcut fixes that.</p>
         <ol>
           <li>Shortcuts → <b>+</b> → rename it <code>Jarvis Calculator</code>.</li>
@@ -290,9 +301,9 @@
       </details>
 
       <div class="guide plain">
-        <p><b>✉︎ Emails and texts: no setup needed.</b> Say “email Mr Patel saying I'll hand my project in on Monday” or “text Mum saying I'm on my way”. Jarvis writes it, then you tap the button to check it in Mail or Messages and press Send yourself.</p>
-        <p><b>⏱ Timers:</b> “set a 25 minute timer”. They only run while Jarvis is open. For anything important, use an alarm.</p>
-        <p><b>🔎 Live answers:</b> ask about today's news, scores or opening times. Jarvis searches Google (you can switch this off in Settings).</p>
+        <p><b>Emails and texts: no setup needed.</b> Say “email Mr Patel saying I'll hand my project in on Monday” or “text Mum saying I'm on my way”. Jarvis writes it, then you tap the button to check it in Mail or Messages and press Send yourself.</p>
+        <p><b>Timers:</b> “set a 25 minute timer”. They only run while Jarvis is open. For anything important, use an alarm.</p>
+        <p><b>Live answers:</b> ask about today's news, scores or opening times. Jarvis searches Google (you can switch this off in Settings).</p>
         <p class="small">Tip: say things like “remind me to pack my PE kit tomorrow at 7am”, “set an alarm for 6:45”, “add football practice to my calendar on Saturday at 10”.</p>
       </div>
     </div>
@@ -303,13 +314,13 @@
   <section id="connect-screen" class="screen hidden" role="dialog" aria-label="Connect apps">
     <div class="sheet">
       <header class="sheet-head">
-        <h2>CONNECT APPS</h2>
-        <button class="close" data-close aria-label="Close">✕</button>
+        <h2>Connect apps</h2>
+        <button class="close" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <p class="small">Connecting lets Jarvis read your homework, calendar and email, and control Spotify. You sign in on Google's or Spotify's own page, so <b>Jarvis never sees your password</b>. Everything is saved only on this iPad. Tip: do this in the same place you use Jarvis (Safari <i>or</i> the Home Screen app), because the iPad keeps them separate.</p>
 
       <details class="guide" open>
-        <summary>🎓 <b>Google</b> <span class="small">— Classroom, Calendar, Gmail</span></summary>
+        <summary><b>Google</b> <span class="small">— Classroom, Calendar, Gmail</span></summary>
         <p id="google-status" class="small"></p>
         <ol>
           <li>Go to <a href="https://console.cloud.google.com/" target="_blank" rel="noopener">console.cloud.google.com</a> and sign in with your <b>personal</b> Google account. (School accounts usually aren't allowed to create projects.)</li>
@@ -335,7 +346,7 @@
       </details>
 
       <details class="guide">
-        <summary>🎧 <b>Spotify</b> <span class="small">— play, pause, skip</span></summary>
+        <summary><b>Spotify</b> <span class="small">— play, pause, skip</span></summary>
         <p id="spotify-status" class="small"></p>
         <ol>
           <li>Go to <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">developer.spotify.com/dashboard</a> and log in with your Spotify account. Accept the terms if asked.</li>
@@ -357,13 +368,13 @@
       </details>
 
       <details class="guide" open>
-        <summary>🧩 <b>Skill Library</b> <span class="small">— ready-made skills for many apps</span></summary>
+        <summary><b>Skill Library</b> <span class="small">— ready-made skills for many apps</span></summary>
         <p class="small">Each skill is a tiny shortcut you build once in the <b>Shortcuts</b> app (the steps are inside). Tap one to see how, tap <b>Add to Jarvis</b>, then <b>Test</b>. After that, just talk normally, e.g. “it's too bright”, “log 20 minutes of maths”, “text Mum I'm on my way”.</p>
         <div id="skill-library"></div>
       </details>
 
       <details class="guide">
-        <summary>🌐 <b>Web automations</b> <span class="small">— thousands of apps (Notion, Discord, Sheets, Trello…)</span></summary>
+        <summary><b>Web automations</b> <span class="small">— thousands of apps (Notion, Discord, Sheets, Trello…)</span></summary>
         <p class="small">Services like <b>Make.com</b>, <b>Zapier</b>, <b>IFTTT</b>, <b>Pipedream</b> and <b>n8n</b> connect thousands of apps. You give Jarvis one private web address (a “webhook”). Jarvis sends what you said to it, and the service does the job in your chosen app. Make.com's free plan includes webhooks (Zapier and IFTTT usually need a paid plan for them).</p>
         <ol>
           <li>Go to <a href="https://www.make.com" target="_blank" rel="noopener">make.com</a> and make a free account.</li>
@@ -378,7 +389,7 @@
       </details>
 
       <details class="guide">
-        <summary>➕ <b>Make your own skill</b></summary>
+        <summary><b>Make your own skill</b></summary>
         <form id="skill-form" class="add-row" style="display:flex;flex-direction:column;gap:8px">
           <select id="skill-type">
             <option value="shortcut">iPad Shortcut</option>
@@ -403,8 +414,8 @@
   <section id="calc-screen" class="screen hidden" role="dialog" aria-label="Calculator">
     <div class="sheet calc-sheet">
       <header class="sheet-head">
-        <h2>CALCULATOR</h2>
-        <button class="close" data-close aria-label="Close">✕</button>
+        <h2>Calculator</h2>
+        <button class="close" data-close aria-label="Close"><svg class="i"><use href="#i-x"/></svg></button>
       </header>
       <div id="calc-display" class="calc-display">0</div>
       <div id="calc-keys" class="calc-keys"></div>

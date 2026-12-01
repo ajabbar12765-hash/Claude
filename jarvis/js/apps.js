@@ -5,12 +5,12 @@
 // Apps with a "shortcut" have no public link, so Jarvis runs a tiny iPad Shortcut
 // with that name, which opens the app (set up once on the Work Tools screen).
 export const APPS = [
-  { key: "youtube",   name: "YouTube",   icon: "▶", url: "youtube://",         words: ["youtube", "you tube"] },
-  { key: "maps",      name: "Maps",      icon: "⌖", url: "maps://",            words: ["maps", "map", "apple maps"] },
-  { key: "spotify",   name: "Spotify",   icon: "♫", url: "spotify://",         words: ["spotify"] },
-  { key: "classroom", name: "Classroom", icon: "✎", url: "googleclassroom://", words: ["classroom", "google classroom"] },
-  { key: "calculator",name: "Calculator",icon: "∑", shortcut: "Jarvis Calculator", words: ["calculator", "calc"] },
-  { key: "settings",  name: "iPad Settings", icon: "⚙", shortcut: "Jarvis Settings", words: ["settings", "ipad settings", "the settings"] },
+  { key: "youtube",   name: "YouTube",   icon: "play", url: "youtube://",         words: ["youtube", "you tube"] },
+  { key: "maps",      name: "Maps",      icon: "map", url: "maps://",            words: ["maps", "map", "apple maps"] },
+  { key: "spotify",   name: "Spotify",   icon: "music", url: "spotify://",         words: ["spotify"] },
+  { key: "classroom", name: "Classroom", icon: "cap", url: "googleclassroom://", words: ["classroom", "google classroom"] },
+  { key: "calculator",name: "Calculator",icon: "calc", shortcut: "Jarvis Calculator", words: ["calculator", "calc"] },
+  { key: "settings",  name: "iPad Settings", icon: "cog", shortcut: "Jarvis Settings", words: ["settings", "ipad settings", "the settings"] },
 ];
 
 // More apps Jarvis can open by voice ("open Notes"). These links are built into iPadOS
@@ -71,7 +71,7 @@ export const MORE_APPS = [
   ["Disney+", "disneyplus://", ["disney plus", "disney+", "disney"]],
   ["Waze", "waze://", ["waze"]],
   ["Uber", "uber://", ["uber"]],
-].map(([name, url, words]) => ({ key: name.toLowerCase().replace(/\s+/g, "-"), name, icon: "◆", url, words }));
+].map(([name, url, words]) => ({ key: name.toLowerCase().replace(/\s+/g, "-"), name, icon: "app", url, words }));
 
 const ALL = [...APPS, ...MORE_APPS];
 const titleCase = (s) => s.replace(/\b\w/g, (c) => c.toUpperCase());
@@ -84,7 +84,7 @@ export function findApp(phrase) {
   // ("open the pod bay doors" starts with "the", so that one still goes to Gemini for a witty reply.)
   if (p && !/^(the|a|an|my|up|it|this|that)\b/i.test(phrase.trim()) && p.split(/\s+/).length <= 3 && /^[a-z0-9 +&'-]+$/.test(p)) {
     const name = titleCase(p);
-    return { key: "custom", name, icon: "◆", shortcut: `Jarvis Open ${name}`, custom: true };
+    return { key: "custom", name, icon: "app", shortcut: `Jarvis Open ${name}`, custom: true };
   }
   return null;
 }

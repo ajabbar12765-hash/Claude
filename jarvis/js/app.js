@@ -21,6 +21,13 @@ import {
 } from "./voice.js";
 
 const $ = (sel) => document.querySelector(sel);
+// A line icon from the set in index.html, e.g. icon("mail")
+const icon = (name) => `<svg class="i" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
+// iPad: after the keyboard closes, put the page back where it was (stops the layout "sticking" shifted)
+document.addEventListener("focusout", (e) => {
+  if (e.target.matches("input, select, textarea")) setTimeout(() => { if (!document.activeElement?.matches("input, select, textarea")) window.scrollTo(0, 0); }, 50);
+});
 
 // ---------- Live clock ----------
 function tickClock() {
@@ -32,12 +39,12 @@ tickClock();
 setInterval(tickClock, 1000);
 
 // ---------- Status (idle / listening / thinking / speaking) ----------
-const STATUS_TEXT = { idle: "ONLINE", listening: "LISTENING", thinking: "THINKING", speaking: "SPEAKING" };
+const STATUS_TEXT = { idle: "Ready", listening: "Listening", thinking: "Thinking", speaking: "Speaking" };
 export function setState(state) {
   document.body.classList.remove("idle", "listening", "thinking", "speaking");
   document.body.classList.add(state);
-  $("#status-text").textContent = STATUS_TEXT[state] || "ONLINE";
-  $("#talk-label").textContent = state === "listening" ? "LISTENING… TAP TO STOP" : "TAP TO TALK";
+  $("#status-text").textContent = STATUS_TEXT[state] || "Ready";
+  $("#talk-label").textContent = state === "listening" ? "Listening, tap to stop" : "Tap to talk";
 }
 
 // ---------- Little pop-up message ----------
@@ -54,12 +61,14 @@ export function toast(msg, ms = 3000) {
 export function openScreen(id) {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
   $("#" + id).classList.remove("hidden");
+  document.body.classList.add("screen-open"); // pauses the rings while a screen is open
   if (id === "settings-screen") { refreshSettingsForm(); refreshModels(); fillVoiceSelect(); }
   if (id === "tools-screen") refreshToolLinks();
   if (id === "connect-screen") refreshConnect();
 }
 export function closeScreens() {
   document.querySelectorAll(".screen").forEach((s) => s.classList.add("hidden"));
+  document.body.classList.remove("screen-open");
 }
 document.querySelectorAll("[data-open]").forEach((b) => b.addEventListener("click", () => openScreen(b.dataset.open)));
 document.querySelectorAll("[data-close]").forEach((b) => b.addEventListener("click", closeScreens));
@@ -157,7 +166,7 @@ export async function say(text) {
   showReply(text);
   if (!getSettings().speak) { setState("idle"); return; }
   let amp = 0, lastWord = 0;
-  const root = document.documentElement;
+  const root = $("#core"); // only the rings react, so the rest of the page is not redrawn
   const animate = () => {
     // words make the core "jump"; between words it gently settles
     if (performance.now() - lastWord > 450) amp = Math.max(amp, Math.random() * 0.35); // fallback flicker
@@ -387,7 +396,7 @@ const appLink = (a) => a.url || shortcutURL(a.shortcut, "", { comeBack: false })
 
 function renderApps() {
   $("#apps").innerHTML = APPS.map((a) =>
-    `<a class="app" href="${escapeHtml(appLink(a))}" data-app="${a.key}"><span class="ico">${a.icon}\uFE0E</span>${a.name}</a>`
+    `<a class="app" href="${escapeHtml(appLink(a))}" data-app="${a.key}">${icon(a.icon)}${a.name}</a>`
   ).join("");
 }
 renderApps();
@@ -402,7 +411,7 @@ $("#apps").addEventListener("click", (e) => {
 
 function offerShortcutHelp(app) {
   showButtons([
-    { label: `${app.icon}\uFE0E Try ${app.name} again`, url: appLink(app) },
+    { icon: app.icon, label: `Try ${app.name} again`, url: appLink(app) },
     ...(app.key === "calculator" ? [{ label: "Use Jarvis's calculator", url: "#calc", secondary: true }] : []),
     { label: "Setup help", url: "#tools", secondary: true },
   ]);
@@ -410,11 +419,11 @@ function offerShortcutHelp(app) {
 }
 
 function hideOpenFallback() { $("#open-fallback").classList.add("hidden"); }
-// Show big buttons, e.g. [{ label: "✉ Open in Mail", url: "mailto:…" }]
+// Show big buttons, e.g. [{ icon: "mail", label: "Open in Mail", url: "mailto:…" }]
 function showButtons(buttons) {
   const box = $("#open-fallback");
   box.innerHTML = buttons.map((b) =>
-    `<a href="${escapeHtml(b.url)}" class="${b.secondary ? "secondary" : ""}">${escapeHtml(b.label)}</a>`).join("");
+    `<a href="${escapeHtml(b.url)}" class="${b.secondary ? "secondary" : ""}">${b.icon ? icon(b.icon) : ""}${escapeHtml(b.label)}</a>`).join("");
   box.classList.remove("hidden");
 }
 function showOpenFallback(app) {
@@ -479,7 +488,7 @@ async function doAction(userText) {
       showReply(draft);
       const needsPick = a.to && !(isEmail ? /@/.test(a.to) : /\d{6,}/.test(a.to));
       showButtons([
-        { label: isEmail ? "✉︎ Open in Mail" : "✆︎ Open in Messages", url: isEmail ? mailURL(a.to, a.subject, a.body) : smsURL(a.to, a.body) },
+        { icon: isEmail ? "mail" : "message", label: isEmail ? "Open in Mail" : "Open in Messages", url: isEmail ? mailURL(a.to, a.subject, a.body) : smsURL(a.to, a.body) },
       ]);
       if (needsPick) toast(`Pick ${a.to} as the recipient once it opens.`, 5000);
       return true;
@@ -494,7 +503,7 @@ const lowerFirst = (s) => (s ? s.charAt(0).toLowerCase() + s.slice(1) : s);
 async function runShortcut(url, label, buttonText) {
   const left = await tryOpen(url);
   if (!left) {
-    showButtons([{ label: `⚡︎ ${buttonText || "Tap to add " + label}`, url }, { label: "Setup help", url: "#tools" , secondary: true }]);
+    showButtons([{ icon: "zap", label: buttonText || "Tap to add " + label, url }, { label: "Setup help", url: "#tools" , secondary: true }]);
   }
 }
 $("#open-fallback").addEventListener("click", (e) => {
@@ -623,7 +632,7 @@ function escapeHtml(s) {
 
 function renderList(el, items, emptyText) {
   el.innerHTML = items.length
-    ? items.map((i) => `<li><span class="txt">${escapeHtml(i.text)}</span><button data-id="${i.id}" aria-label="Delete">✕</button></li>`).join("")
+    ? items.map((i) => `<li><span class="txt">${escapeHtml(i.text)}</span><button data-id="${i.id}" aria-label="Delete">${icon("x")}</button></li>`).join("")
     : `<li class="empty">${emptyText}</li>`;
 }
 function renderTodos() { renderList($("#todo-list"), getTodos(), "Nothing on your list, Sir."); }
@@ -652,7 +661,7 @@ let pendingGoogle = null;
 async function withGoogle(service, userText, fn) {
   if (!G.serviceOn(service)) {
     await reply(userText, `${GOOGLE_NAMES[service]} isn't connected yet, Sir. Tap Connect at the bottom of the screen and I'll walk you through it.`);
-    showButtons([{ label: "⇄︎ Connect apps", url: "#connect" }]);
+    showButtons([{ icon: "plug", label: "Connect apps", url: "#connect" }]);
     return;
   }
   try {
@@ -663,7 +672,7 @@ async function withGoogle(service, userText, fn) {
       pendingGoogle = () => withGoogle(service, userText, fn).catch((err) => say(friendlyError(err)));
       busy = false;
       await say("Google needs a quick tap to renew my pass, Sir. Tap the button and I'll carry on.");
-      showButtons([{ label: "🔑︎ Tap to reconnect Google", url: "#google" }]);
+      showButtons([{ icon: "key", label: "Tap to reconnect Google", url: "#google" }]);
       return;
     }
     if (e.kind === "google-forbidden") {
@@ -758,8 +767,8 @@ async function music(intent, userText) {
     }
   } catch (e) {
     await reply(userText, Spotify.spotifyErrorMessage(e));
-    if (e.kind === "spotify-no-device") showButtons([{ label: "♫︎ Open Spotify", url: "spotify://" }]);
-    if (e.kind === "spotify-auth") showButtons([{ label: "⇄︎ Reconnect", url: "#connect" }]);
+    if (e.kind === "spotify-no-device") showButtons([{ icon: "music", label: "Open Spotify", url: "spotify://" }]);
+    if (e.kind === "spotify-auth") showButtons([{ icon: "plug", label: "Reconnect", url: "#connect" }]);
   }
 }
 
@@ -821,7 +830,7 @@ function renderSkills() {
   const list = getSkills();
   $("#skills-list").innerHTML = list.length
     ? list.map((s) => `<li><span class="txt"><b>${escapeHtml(s.name)}</b> <span class="tag">${s.url ? "web" : "shortcut"}</span><br><span class="small">${escapeHtml(s.desc)}</span></span>` +
-        `<a class="chip test-skill" data-test-skill="${s.id}">Test</a><button data-id="${s.id}" aria-label="Delete">✕</button></li>`).join("")
+        `<a class="chip test-skill" data-test-skill="${s.id}">Test</a><button data-id="${s.id}" aria-label="Delete">${icon("x")}</button></li>`).join("")
     : `<li class="empty">No skills yet. Add one from the library, or make your own below.</li>`;
   // Shortcut tests are real links (a tap is always allowed to open Shortcuts)
   list.forEach((s) => {
@@ -862,8 +871,8 @@ function renderLibrary() {
   $("#skill-library").innerHTML = GROUPS.map((g) => `<h3 class="lib-group">${g}</h3>` + RECIPES.filter((r) => r.group === g).map((r) => {
     const added = hasSkill(r.name);
     return `<details class="recipe"><summary><span><b>${escapeHtml(r.name.replace(/^Jarvis /, ""))}</b><br><span class="small">${escapeHtml(r.desc)}</span></span>` +
-      `<span class="tag ${added ? "ok" : ""}">${added ? "Added ✓" : "Add"}</span></summary>` +
-      `<ol><li>Shortcuts → <b>+</b> → rename it <code>${escapeHtml(r.name)}</code>.</li>${r.steps.map((s) => `<li>${s}</li>`).join("")}<li>Tap <b>Done</b>.</li></ol>` +
+      `<span class="tag ${added ? "ok" : ""}">${added ? "Added" : "Add"}</span></summary>` +
+      `<ol><li>In Shortcuts, tap <b>+</b> and rename it <code>${escapeHtml(r.name)}</code>.</li>${r.steps.map((s) => `<li>${s}</li>`).join("")}<li>Tap <b>Done</b>.</li></ol>` +
       `<div class="row">${added ? "" : `<button class="btn primary" data-add-recipe="${escapeHtml(r.name)}">Add to Jarvis</button>`}` +
       `<a class="btn" href="${escapeHtml(shortcutURL(r.name, r.sample || ""))}">Test</a></div></details>`;
   }).join("")).join("");

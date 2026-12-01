@@ -60,7 +60,7 @@ export function answer(choice) {
   const correct = choice === q.answer;
   if (correct) quiz.score++;
   const right = `${LETTERS[q.answer]}, ${q.options[q.answer]}`;
-  const praise = ["Correct, Sir!", "Quite right, Sir.", "Splendid, that's correct.", "Spot on, Sir."];
+  const praise = ["Correct, Sir.", "Quite right, Sir.", "Splendid, that's correct.", "Spot on, Sir."];
   const commiserate = ["Not quite, Sir.", "I'm afraid not, Sir.", "A valiant attempt, but no."];
   const speech = correct
     ? `${praise[quiz.index % praise.length]} ${q.explain || ""}`
