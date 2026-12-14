@@ -1,0 +1,102 @@
+[
+ {
+  "id": "v01",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "It's twenty seventy-five. Morning rush hour in Aerolis. And down there, it's still a little slow.",
+  "sub": "It's 2075. Morning rush hour in Aerolis.\nAnd down there… it's still a little slow.",
+  "asr": "It's 2075, morning rush hour in aroles, and down there it's still a little slow."
+ },
+ {
+  "id": "v02",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "So we moved the traffic up."
+ },
+ {
+  "id": "v03",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Meet Skybus. Public transport that flies, on sky lanes painted in light, each with its own speed limit."
+ },
+ {
+  "id": "v04",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Every tower can grow a station. The dock simply unfolds, right where you live and work."
+ },
+ {
+  "id": "v05",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "The platform tells you when your bus arrives, and how full it is, so you can pick a less crowded ride."
+ },
+ {
+  "id": "v06",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "No card. No ticket. No phone. Just walk on. Face ID knows you, and your fare is paid."
+ },
+ {
+  "id": "v07",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "The ramp folds out to meet you. For wheelchairs and strollers, it widens and lowers. Priority seats light up, and make room."
+ },
+ {
+  "id": "v08",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Your seat greets you by name, in your language."
+ },
+ {
+  "id": "v09",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Lift-off is whisper quiet. Even the birds stay put."
+ },
+ {
+  "id": "v10",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Inside, the cabin keeps itself level, so your coffee never spills. Your route floats right in front of you, and the solar roof runs on sunshine."
+ },
+ {
+  "id": "v11",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "And the sky has laws. Signals on every tower. Stop. Slow down. And something new: Too High."
+ },
+ {
+  "id": "v12",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Fly above one hundred fifty metres, and the bus guides itself back into its lane.",
+  "sub": "Fly above 150 m, and the bus guides itself back into its lane.",
+  "asr": "Fly above 150 meters and the bus guides itself back into its lane."
+ },
+ {
+  "id": "v13",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "A safety bubble keeps every bus apart. And if anything goes wrong, it lands itself at the nearest dock."
+ },
+ {
+  "id": "v14",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Sun shower? The weather shield closes before the first drop."
+ },
+ {
+  "id": "v15",
+  "voice": "af_heart",
+  "speed": 0.95,
+  "text": "Left something behind? Skybus remembers, and brings it back."
+ },
+ {
+  "id": "v16",
+  "voice": "af_heart",
+  "speed": 0.92,
+  "text": "Quiet. Safe. For everyone. This is how a city moves."
+ }
+]
