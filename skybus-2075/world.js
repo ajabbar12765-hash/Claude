@@ -41,7 +41,7 @@ export function buildWorld(scene) {
   function tower(x0, x1, z0, z1, h, garden, o = {}) {
     const fh = 3.6, wall = o.wall || (garden ? GARDEN[Math.floor(R() * GARDEN.length)] : FAC[Math.floor(R() * FAC.length)]);
     const ty = o.ty ?? (garden ? (R() < .5 ? 2 : 1) : (R() < .5 ? 0 : 3));
-    const rc = o.r ?? (garden ? 5 + R() * 5 : (R() < .45 ? 2 + R() * 4 : .4));
+    const rc = o.r ?? (garden ? 5 + R() * 5 : 3 + R() * 5);   // every tower has soft, rounded corners
     const crown = garden && !o.noCrown && (x1 - x0) > 26 ? Math.min(30, h * .22) : 0, ins = 3.5;
     bld.roundPrism(x0, x1, z0, z1, rc, CURB, h - crown, wall, '#8e8b85', { facade: true, wp: [ty === 2 ? 1.8 : 2.4, fh, ty * 1000 + R() * 97] });
     // podium: a recessed, darker glass lobby at street level
@@ -49,11 +49,11 @@ export function buildWorld(scene) {
     let cx0 = x0, cx1 = x1, cz0 = z0, cz1 = z1;
     if (crown) { cx0 += ins; cx1 -= ins; cz0 += ins; cz1 -= ins;
       bld.roundPrism(cx0, cx1, cz0, cz1, rc + 2, h - crown, h, '#9fb2bf', '#7d8a92', { facade: true, wp: [1.5, fh, 2000 + R() * 97] });
-      plain.roundPrism(x0 - .2, x1 + .2, z0 - .2, z1 + .2, rc + .2, h - crown, h - crown + .6, '#cfccc5'); }
-    plain.roundPrism(cx0 - .3, cx1 + .3, cz0 - .3, cz1 + .3, (crown ? rc + 2 : rc) + .3, h, h + 1.2, crown ? '#c9cdd0' : wall);
+      plain.soft(x0 - .2, x1 + .2, h - crown - .1, h - crown + .6, z0 - .2, z1 + .2, '#cfccc5', { round: (rc + .2) / (Math.min(x1 - x0, z1 - z0) / 2 + .2), dome: .9, seg: 6, rs: 3 }); }
+    { const rr = (crown ? rc + 2 : rc) + .3; plain.soft(cx0 - .3, cx1 + .3, h - .4, h + 1.4, cz0 - .3, cz1 + .3, crown ? '#c9cdd0' : wall, { round: rr / (Math.min(cx1 - cx0, cz1 - cz0) / 2 + .3), dome: .9, seg: 6, rs: 4 }); }   // a rounded, cushioned roof edge
     for (let k = 0; k < 3; k++) { const ax = cx0 + 4 + R() * (cx1 - cx0 - 10), az = cz0 + 4 + R() * (cz1 - cz0 - 10); plain.soft(ax, ax + 1.8 + R() * 2, h + 1.2, h + 2.4 + R() * 1.5, az, az + 1.6 + R() * 2, ['#9d9891', '#b6b2ab', '#7f7b76'][k], { round: .45, dome: .4 }); }
     if (R() < .5) plain.cyl(cx0 + (cx1 - cx0) * .7, cz0 + 5, .18, h + 1.2, h + 10 + R() * 8, '#8a8d90', 8);
-    plain.roundPrism(cx0 + (cx1 - cx0) * .3, cx1 - (cx1 - cx0) * .3, cz0 + (cz1 - cz0) * .3, cz1 - (cz1 - cz0) * .35, 1.5, h, h + 5, '#b9b4aa');
+    plain.soft(cx0 + (cx1 - cx0) * .3, cx1 - (cx1 - cx0) * .3, h, h + 5, cz0 + (cz1 - cz0) * .3, cz1 - (cz1 - cz0) * .35, '#b9b4aa', { round: .5, dome: .5 });
     if (garden) {
       plain.roundPrism(cx0 + 1, cx1 - 1, cz0 + 1, cz1 - 1, Math.max(.5, rc - 1), h + .1, h + .5, '#56603c', '#56603c', { noSides: false });
       for (let k = 0; k < 6; k++) trees.push([cx0 + 3 + R() * (cx1 - cx0 - 6), h + .8, cz0 + 3 + R() * (cz1 - cz0 - 6), 1.6 + R() * 1.4]);
@@ -61,7 +61,7 @@ export function buildWorld(scene) {
       const step = fh * 4, off = R() * step, d = 1.6;
       for (let y = 18 + off; y < h - crown - 8; y += step) {
         if (o.skipY && Math.abs(y - o.skipY) < 4.5) continue;
-        plain.roundPrism(x0 - d, x1 + d, z0 - d, z1 + d, rc + d, y, y + .45, '#e3e0d9');
+        plain.soft(x0 - d, x1 + d, y, y + .45, z0 - d, z1 + d, '#e3e0d9', { round: (rc + d) / (Math.min(x1 - x0, z1 - z0) / 2 + d), dome: 1, seg: 6, rs: 3 });
         const s0 = rc + d;   // straight runs start after the corner arcs
         plain.soft(x0 - d + s0, x1 + d - s0, y + .45, y + .75, z1 + d - .12, z1 + d, '#bdb8ae', { seg: 3, rs: 2 }); plain.soft(x0 - d + s0, x1 + d - s0, y + .45, y + .75, z0 - d, z0 - d + .12, '#bdb8ae', { seg: 3, rs: 2 });
         const hedge = (ax, bx, az, bz) => { const L = Math.max(bx - ax, bz - az), along = (bx - ax) >= (bz - az); let p = 0;

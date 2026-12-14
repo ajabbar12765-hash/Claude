@@ -26,8 +26,13 @@ export function buildingMaterial() {
         else if (ty == 3.) { wx = .32; wy0 = .34; wy1 = .76; }
         if (gf > .5) { wx = .06; wy0 = .06; wy1 = .8; }
         vec2 fw = fwidth(q) * 1.2;
-        float win = smoothstep(wx-fw.x, wx+fw.x, f.x) * (1.-smoothstep(1.-wx-fw.x, 1.-wx+fw.x, f.x))
-                  * smoothstep(wy0-fw.y, wy0+fw.y, f.y) * (1.-smoothstep(wy1-fw.y, wy1+fw.y, f.y));
+        // soft, rounded-corner window panes (rounded-rect distance in metres)
+        vec2 hs = vec2((.5 - wx) * cs.x, (wy1 - wy0) * .5 * cs.y);
+        float rr = min(min(hs.x, hs.y) * .7, .55);
+        vec2 pq = abs((f - vec2(.5, (wy0 + wy1) * .5)) * cs) - hs + rr;
+        float dw = length(max(pq, 0.)) + min(max(pq.x, pq.y), 0.) - rr;
+        float aaw = max(fw.x * cs.x, fw.y * cs.y) + 1e-4;
+        float win = 1. - smoothstep(-aaw, aaw, dw);
         float lod = clamp(max(fw.x, fw.y) * 2.5 - .35, 0., 1.);
         win = mix(win, (1.-2.*wx)*(wy1-wy0), lod);
         float r = hh(vec3(id, fract(vWp.z / 1000.) * 97.));

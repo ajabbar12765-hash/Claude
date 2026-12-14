@@ -113,7 +113,7 @@ export class GB {
   soft(x0, x1, y0, y1, z0, z1, col, o = {}) {
     const Cc = this.col(col), seg = o.seg || 5, rs = o.rs || 4;
     const hw = (x1 - x0) / 2, hd = (z1 - z0) / 2;
-    const rc = Math.max(.01, Math.min(hw, hd) * (o.round ?? .9));
+    const rc = Math.max(.01, Math.min(Math.min(hw, hd) * (o.round ?? .9), Math.min(hw, hd) - .002));
     const b = Math.max(.005, Math.min(rc * .95, (y1 - y0) * (o.dome ?? .5)));
     const C = [[x1 - rc, z1 - rc, 0], [x0 + rc, z1 - rc, Math.PI / 2], [x0 + rc, z0 + rc, Math.PI], [x1 - rc, z0 + rc, Math.PI * 1.5]];
     const ring = (e, y) => { const P = []; for (const [cx, cz, a0] of C) for (let i = 0; i <= seg; i++) { const a = a0 + i / seg * Math.PI / 2; P.push([cx + Math.cos(a) * (rc - e), y, cz + Math.sin(a) * (rc - e), Math.cos(a), Math.sin(a)]); } return P; };
