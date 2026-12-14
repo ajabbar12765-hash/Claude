@@ -4,7 +4,7 @@ import fs from 'fs'; import path from 'path'; import { spawn } from 'child_proce
 const LIB = process.env.LIB || '/root/lemo-opuscar';
 const { openDemo, closeServer } = await import(path.join(LIB, 'core/render/page.mjs'));
 const [dir, A, B, F] = process.argv.slice(2); const a = +A, b = +B, FPS = +(F || 24);
-const cd = path.join(dir, 'out', 'chunks'); fs.mkdirSync(cd, { recursive: true });
+const cd = path.join(dir, 'out', process.env.CHUNKDIR || 'chunks'); fs.mkdirSync(cd, { recursive: true });
 const name = `c_${String(a).padStart(5, '0')}.mp4`, fin = path.join(cd, name), tmp = path.join(cd, '.tmp_' + name);
 if (fs.existsSync(fin)) { console.log('exists', fin); process.exit(0); }
 const { browser, page } = await openDemo(dir, { w: 1920, h: 1080, q: process.env.Q || '' });

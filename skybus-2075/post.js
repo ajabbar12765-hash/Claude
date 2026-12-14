@@ -55,7 +55,7 @@ const gatherShader = {
       // Maximum blur around this pixel (the foreground must be able to blur over sharp objects)
       vec3 acc = c0.rgb / (a0*a0 + 1.); float wsum = 1. / (a0*a0 + 1.);
       float rot = h12(gl_FragCoord.xy) * 6.2832;
-      const int N = 128;
+      const int N = 192;
       for (int i = 0; i < N; i++) {
         float r = maxCoc * sqrt((float(i) + .5) / float(N));
         float th = float(i) * 2.39996 + rot;
@@ -70,6 +70,22 @@ const gatherShader = {
     }`
 };
 
+const smoothShader = {
+  uniforms: { tIn: { value: null }, tCoc: { value: null }, res: { value: new THREE.Vector2(1920, 1080) } },
+  vertexShader: VS,
+  fragmentShader: `
+    varying vec2 vUv; uniform sampler2D tIn, tCoc; uniform vec2 res;
+    void main(){
+      vec3 c = texture2D(tIn, vUv).rgb; float a = abs(texture2D(tCoc, vUv).a);
+      float k = smoothstep(1.5, 7., a);                 // only where the picture is actually blurred
+      if (k <= 0.) { gl_FragColor = vec4(c, 1.); return; }
+      float r = clamp(a * .22, 1., 3.5); vec3 acc = c * 2.; float ws = 2.;
+      for (int i = 0; i < 12; i++) { float th = float(i) * .5236; vec2 o = vec2(cos(th), sin(th)) * r / res;
+        float w = float(i - (i / 2) * 2) * .4 + .8; acc += texture2D(tIn, vUv + o).rgb * w; ws += w; }
+      gl_FragColor = vec4(mix(c, acc / ws, k), 1.);
+    }`
+};
+
 class TiltPass extends Pass {
   constructor(scene, camera, w, h, o = {}) {
     super(); this.scene = scene; this.camera = camera; this.needsSwap = true;
@@ -81,6 +97,8 @@ class TiltPass extends Pass {
     this.coc.material.uniforms.srcRes.value.set(W, H);
     this.gat = new FullScreenQuad(new THREE.ShaderMaterial(gatherShader));
     this.gat.material.uniforms.res.value.set(w, h);
+    this.rtG = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType });
+    this.smo = new FullScreenQuad(new THREE.ShaderMaterial(smoothShader)); this.smo.material.uniforms.res.value.set(w, h);
     this.focus = 100; this.aper = 4; this.maxCoc = 24; this.aoAmt = 0;
     this.band = { y: .5, w: .08, amp: 30, mix: .5, tilt: 0, pow: 1.3 };
     if (o.ao) {
@@ -101,7 +119,9 @@ class TiltPass extends Pass {
     u.tAO.value = this.ao ? this.ao.gtaoMap : null; u.aoAmt.value = this.ao ? this.aoAmt : 0;
     renderer.setRenderTarget(this.rtC); this.coc.render(renderer);
     const g = this.gat.material.uniforms; g.tIn.value = this.rtC.texture; g.maxCoc.value = this.maxCoc;
-    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.gat.render(renderer);
+    renderer.setRenderTarget(this.rtG); this.gat.render(renderer);
+    const m = this.smo.material.uniforms; m.tIn.value = this.rtG.texture; m.tCoc.value = this.rtC.texture;
+    renderer.setRenderTarget(this.renderToScreen ? null : writeBuffer); this.smo.render(renderer);
   }
 }
 
