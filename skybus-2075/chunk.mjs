@@ -7,7 +7,7 @@ const [dir, A, B, F] = process.argv.slice(2); const a = +A, b = +B, FPS = +(F ||
 const cd = path.join(dir, 'out', 'chunks'); fs.mkdirSync(cd, { recursive: true });
 const name = `c_${String(a).padStart(5, '0')}.mp4`, fin = path.join(cd, name), tmp = path.join(cd, '.tmp_' + name);
 if (fs.existsSync(fin)) { console.log('exists', fin); process.exit(0); }
-const { browser, page } = await openDemo(dir, { w: 1920, h: 1080, q: '' });
+const { browser, page } = await openDemo(dir, { w: 1920, h: 1080, q: process.env.Q || '' });
 const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
   '-c:v', 'libx264', '-preset', 'medium', '-crf', '14', '-pix_fmt', 'yuv420p', '-f', 'mp4', path.basename(tmp)], { cwd: cd, stdio: ['pipe', 'inherit', 'inherit'] });
 const closed = new Promise(r => ff.on('close', r)); const t0 = Date.now();
