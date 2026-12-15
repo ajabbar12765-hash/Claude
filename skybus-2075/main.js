@@ -429,10 +429,17 @@ function render(t) {
     const ta = ss(seg(t, s.t0 + .5, s.t0 + 1.3)); g.globalAlpha = ta;
     g.fillStyle = '#10202e'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '300 104px Overpass';
     const txt = 'Festival of Learning'; let tr = 14; const wds = [...txt].reduce((a, c) => a + g.measureText(c).width + tr, -tr);
-    let x = W / 2 - wds / 2; for (const c of txt) { g.textAlign = 'left'; g.fillText(c, x, H / 2); x += g.measureText(c).width + tr; }
-    g.fillStyle = '#19d3c5'; g.fillRect(W / 2 - 60 * ta, H / 2 + 86, 120 * ta, 4);
+    const ty = H / 2 - 50;
+    let x = W / 2 - wds / 2; for (const c of txt) { g.textAlign = 'left'; g.fillText(c, x, ty); x += g.measureText(c).width + tr; }
+    g.fillStyle = '#19d3c5'; g.fillRect(W / 2 - 60 * ta, ty + 86, 120 * ta, 4);
+    // author credit, fades in just after the title
+    const na = ss(seg(t, s.t0 + 1.1, s.t0 + 1.9)); g.globalAlpha = na;
+    g.fillStyle = '#41525f'; g.font = '400 50px Overpass';
+    const nm = 'Amaar G. Jabbar', ntr = 6; const nw = [...nm].reduce((a, c) => a + g.measureText(c).width + ntr, -ntr);
+    x = W / 2 - nw / 2; for (const c of nm) { g.fillText(c, x, ty + 170 + (1 - na) * 10); x += g.measureText(c).width + ntr; }
     g.globalAlpha = 1;
-    lastTexts.push({ id: 'card', text: txt, x0: W / 2 - wds / 2, y0: H / 2 - 60, x1: W / 2 + wds / 2, y1: H / 2 + 60 });
+    lastTexts.push({ id: 'card', text: txt, x0: W / 2 - wds / 2, y0: ty - 60, x1: W / 2 + wds / 2, y1: ty + 60 });
+    lastTexts.push({ id: 'name', text: nm, x0: W / 2 - nw / 2, y0: ty + 140, x1: W / 2 + nw / 2, y1: ty + 200 });
     return;
   }
   // a white flash-through at the end of the final rise (into the card)
