@@ -3,7 +3,7 @@
 // the same moment can't erase each other. Submissions that arrive together share a write.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const DATA_FILE = 'grade7-v2.json';
+const DATA_FILE = 'grade7-v3.json';
 const FRESH_MS = 5000;
 const GIVE_UP_MS = 40000;
 
