@@ -11,7 +11,7 @@ const REEL = Array.from({ length: PASS }, (_, n) => QUESTIONS.map((q, i) => Math
 
 export function Twin({ me, twin, count, room, both, from, to }) {
   const f = useCurrentFrame(), L = useLayout();
-  const size = Math.min((L.w - L.side * 2) * 0.48, (L.h - L.top - L.foot) * 0.46, 400), gap = size * 1.15, cx = L.w / 2, cy = L.top + (L.h - L.top - L.foot) * 0.44;
+  const size = Math.min((L.w - L.side * 2) * 0.48, (L.h - L.top - L.foot) * 0.4, 400), gap = size * 1.15, cx = L.w / 2, cy = L.top + (L.h - L.top - L.foot) * 0.14 + size / 2;
   const reel = interpolate(f, [30, LAND], [0, PASS], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.15, 0.6, 0.15, 1) });
   const meet = inOut(f, MEET, MEET + 50), apart = size * 0.52 * meet;
   const beat = (i) => COUNT + i * BEAT, same = (i) => me.answers[i] === twin.answers[i];
@@ -42,8 +42,8 @@ export function Twin({ me, twin, count, room, both, from, to }) {
         {f < NAME
           ? <div style={{ ...display(L.title * 1.2), opacity: ease(f, COUNT - 15, COUNT) }}>{found} in common</div>
           : <>
-              <div style={display(Math.min(L.title * 1.9, (L.w - L.side * 2) / Math.max(4, twin.name.length * 0.56)), { transform: `scale(${end})`, whiteSpace: 'nowrap' })}>{twin.name}</div>
-              <div style={{ ...display(L.text * 1.25), display: 'inline-block', marginTop: 8, padding: '0.45em 0.9em', borderRadius: 99, background: 'var(--ink)', color: 'var(--white)', transform: `scale(${pop(f, NAME + 22)})` }}>{twin.common} of {QUESTIONS.length} questions in common</div>
+              <div style={display(Math.min(L.title * 1.7, (L.w - L.side * 2) / Math.max(4, twin.name.length * 0.56)), { transform: `scale(${end})`, whiteSpace: 'nowrap' })}>{twin.name}</div>
+              <div style={{ ...display(Math.min(L.text * 1.25, (L.w - L.side * 2) / 17)), whiteSpace: 'nowrap', display: 'inline-block', marginTop: 8, padding: '0.45em 0.9em', borderRadius: 99, background: 'var(--ink)', color: 'var(--white)', transform: `scale(${pop(f, NAME + 22)})` }}>{twin.common} of {QUESTIONS.length} questions in common</div>
               <Rise at={NAME + 40} as="p" style={{ fontSize: L.text, fontWeight: 700, marginTop: 8 }}>{room ? '' : `From ${twin.room}. `}{both ? 'They’re in your class, so they’re your class twin too!' : twin.ties > 0 ? `${twin.ties} more ${twin.ties === 1 ? 'person' : 'people'} came just as close.` : room ? 'Best match in your class.' : 'Nobody else matched you that well.'}</Rise>
             </>}
       </div>
