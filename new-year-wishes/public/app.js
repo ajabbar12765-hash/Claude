@@ -1,5 +1,6 @@
 import { COLOURS, SHAPES, SOUNDS, describe, does, genesFrom, withDesign } from './genes.js';
 import { drawBurst, makeBurst } from './sky.js';
+import { GOAL } from './goal.js';
 import { TEMPLATES } from './templates.js';
 import { keepsake } from './keepsake.js';
 import { shrink } from './photo.js';
@@ -326,10 +327,10 @@ function fly(g) {
 function sent({ g, count }) {
   const local = new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(midnight);
   const abroad = new Date(midnight).getTimezoneOffset() !== -300;
-  const company = count === 1 ? 'your lantern is the first one on the water' : `your lantern is on the water with ${count - 1} other${count === 2 ? '' : 's'}`;
+  const tally = count > GOAL ? `${count} wishes, past the goal of ${GOAL}` : count === GOAL ? `${GOAL}, the goal` : `${count} of ${GOAL} wishes`;
   const text = isOpen
     ? `${describe(g)}. Amaar has your message.`
-    : `${describe(g)}. Amaar has your message, and ${company}. Come back at midnight in Karachi${abroad ? ` (${local} where you are)` : ''} to see them all fly together.`;
+    : `${describe(g)}. Amaar has your message, and that makes ${tally}. Come back at midnight in Karachi${abroad ? ` (${local} where you are)` : ''} to see them all fly together.`;
   sealed = count;
   showCount();
   fly(g);
@@ -493,13 +494,19 @@ function openSky() {
 
 /* ---------- Clock and live count ---------- */
 
+$('goal').append(...Array.from({ length: GOAL }, () => document.createElement('i')));
+
 function showCount() {
   if (isOpen) $('what').textContent = 'Your wish goes up as a firework over the city.';
-  $('count').textContent = !sealed
-    ? ''
-    : isOpen
-      ? `${sealed} ${sealed === 1 ? 'wish has' : 'wishes have'} flown so far.`
-      : `${sealed} ${sealed === 1 ? 'lantern' : 'lanterns'} on the water, one for each wish.`;
+  $('goal').hidden = isOpen;
+  [...$('goal').children].forEach((lamp, i) => lamp.classList.toggle('lit', i < sealed));
+  $('count').textContent = isOpen
+    ? `${sealed} ${sealed === 1 ? 'wish has' : 'wishes have'} flown so far.`
+    : sealed >= GOAL
+      ? `${sealed} secret wishes are in. Goal of ${GOAL} reached!`
+      : sealed
+        ? `${sealed} of ${GOAL} wishes are in, all kept secret.`
+        : `0 of ${GOAL} wishes are in. Send the first.`;
   if (!scene) return;
   scene.fuses = isOpen ? 0 : sealed;
   scene.refresh();

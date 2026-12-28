@@ -1,3 +1,4 @@
+import { GOAL } from './goal.js';
 import { drawBurst, makeBurst } from './sky.js';
 
 const $ = (id) => document.getElementById(id);
@@ -110,7 +111,7 @@ async function load() {
     $('login').hidden = true;
     $('box').hidden = false;
     wishes = data.wishes;
-    $('status').textContent = wishes.length ? 'Newest first. This page checks for new wishes every minute.' : 'Nothing yet. Share your link and they will land here.';
+    $('status').textContent = wishes.length ? `${wishes.length} of your goal of ${GOAL}. Newest first. This page checks for new wishes every minute.` : 'Nothing yet. Share your link and they will land here.';
     $('heading').textContent = wishes.length === 1 ? '1 wish for you' : `${wishes.length} wishes for you`;
     const key = JSON.stringify(wishes);
     if (key !== shown && !writing) {

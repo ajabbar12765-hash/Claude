@@ -16,6 +16,7 @@ Guests send a wish and watch it launch as their own firework over a 3D Karachi. 
 - `public/genes.js` turns a name and message into a firework. `public/shapes.js` lays out its sparks.
   Only ever add to the end of the shape, colour and sound lists, or saved fireworks will change.
 - `public/sound.js` makes every sound in code. Guests pick boom, crackle, whistle or soft.
+- `public/goal.js` is the number of wishes hoped for. Guests only ever see how many are in.
 - `public/templates.js` holds the ready-made wishes.
 - `public/vendor/three.js` is three.js 0.188 with only the parts `city.js` imports, plus `Reflector`
   and `mergeGeometries`, bundled with `esbuild --bundle --format=esm --minify`.

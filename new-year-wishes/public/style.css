@@ -75,7 +75,10 @@ h1 span + span { animation-delay: .28s; }
 .dock { display: flex; flex-direction: column; align-items: center; gap: .75rem; animation: rise 1s var(--out) both .6s; }
 .dock .main { min-width: 13rem; }
 #what, #extra { max-width: 36ch; font-size: .9375rem; text-wrap: balance; text-shadow: 0 0 10px var(--ink), 0 0 3px rgb(5 8 24 / .6); }
-#extra { margin-top: -.5rem; color: var(--soft); }
+#goal { display: flex; gap: 6px; }
+#goal i { width: 8px; height: 8px; border-radius: 50%; background: rgb(5 8 24 / .55); box-shadow: 0 0 0 1px var(--soft); }
+#goal .lit { background: var(--amber); box-shadow: 0 0 0 1px var(--amber), 0 0 8px var(--amber); }
+#extra { margin-top: -.35rem; color: var(--soft); }
 body:not([data-view=hero]) #hero { opacity: 0; visibility: hidden; }
 @keyframes rise { from { opacity: 0; transform: translateY(22px); } }
 
@@ -153,6 +156,7 @@ dialog h2 { font-size: 2rem; line-height: 1.1; }
 .exchange blockquote { margin: 0 0 .6rem; color: var(--soft); font-size: .9375rem; }
 .exchange p { font-size: 1.125rem; }
 
+@media (max-height: 700px) { #look { display: none; } }
 @media (max-width: 480px) {
   #mute span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #mute { min-width: 44px; justify-content: flex-end; }
