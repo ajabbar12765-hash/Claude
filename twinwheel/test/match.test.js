@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTIONS, optionCount, traitOf } from '../lib/questions.js';
 import { findTwin, inCommon, resultsFor, validAnswers } from '../lib/match.js';
+import { codeIsRight } from '../lib/code.js';
 import { cleanName } from '../lib/names.js';
 
 const base = QUESTIONS.map(() => 0);
@@ -41,4 +42,8 @@ test('answers and names are checked', () => {
   assert.ok(validAnswers(base)); assert.ok(!validAnswers(base.slice(1))); assert.ok(!validAnswers(differ(1, 4))); assert.ok(!validAnswers(differ(1, '1')));
   assert.equal(cleanName(' maya ', 'r').name, 'Maya R.'); assert.equal(cleanName('José', 'é').name, 'José É.');
   for (const [f, l] of [['', 'r'], ['Maya', 'Robinson'], ['<b>', 'r'], ['Maya', '1'], ['a'.repeat(30), 'b']]) assert.ok(cleanName(f, l).error);
+});
+test('class code', () => {
+  assert.ok(codeIsRight(' spin-12 ', 'SPIN12')); assert.ok(!codeIsRight('SPIN13', 'SPIN12')); assert.ok(!codeIsRight(undefined, 'SPIN12'));
+  assert.ok(!codeIsRight('', '')); assert.ok(!codeIsRight('', undefined));
 });

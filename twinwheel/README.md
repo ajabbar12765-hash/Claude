@@ -12,9 +12,13 @@ A quiz for grade 7: 12 questions, then a slow reveal of the grade's answers, you
 ```
 npm install
 npm run build
-npm start        # http://localhost:4173, answers saved in data.json
+npm start        # http://localhost:4173, class code TEST, answers saved in data.json
 npm test
 ```
+
+## Class code
+
+Set `CLASS_CODE` in Vercel under Settings, Environment Variables, then redeploy. Capitals, spaces and dashes don't matter. With no code set, nobody can join.
 
 ## Where things are
 

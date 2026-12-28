@@ -28,8 +28,10 @@ export default function Stage({ scene, frames, props, loop = false, onEnd, class
     if (still) { end.current?.(); return; }
     const p = player.current, done = () => end.current?.();
     p.addEventListener('ended', done);
-    return () => p.removeEventListener('ended', done);
-  }, [ready, still]);
+    // If playback ever stalls, jump to the end so nobody is left without a Next button.
+    const rescue = loop ? null : setTimeout(() => { p.seekTo(frames - 1); done(); }, (frames / FPS) * 1000 + 3000);
+    return () => { clearTimeout(rescue); p.removeEventListener('ended', done); };
+  }, [ready, still]); // eslint-disable-line
 
   return (
     <div ref={box} className={`stage ${className}`}>
@@ -37,7 +39,7 @@ export default function Stage({ scene, frames, props, loop = false, onEnd, class
         <Player ref={player} component={scene} inputProps={props} durationInFrames={frames} fps={FPS}
           compositionWidth={size.w} compositionHeight={size.h} style={{ width: '100%', height: '100%' }}
           autoPlay={!still} initialFrame={still ? (loop ? 0 : frames - 1) : 0} loop={loop && !still} moveToBeginningWhenEnded={false}
-          controls={false} clickToPlay={false} spaceKeyToPlayOrPause={false} numberOfSharedAudioTags={0} acknowledgeRemotionLicense />
+          controls={false} clickToPlay={false} spaceKeyToPlayOrPause={false} initiallyMuted numberOfSharedAudioTags={0} acknowledgeRemotionLicense />
       )}
     </div>
   );

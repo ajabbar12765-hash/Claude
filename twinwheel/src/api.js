@@ -2,10 +2,11 @@ async function call(path, options) {
   let res;
   try { res = await fetch(path, options); } catch { throw new Error('You seem to be offline. Check your connection and try again.'); }
   const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong. Try again.'), { status: res.status });
+  if (!res.ok) throw Object.assign(new Error(body.error || 'Something went wrong. Try again.'), { status: res.status, wrongCode: body.wrongCode });
   return body;
 }
 export const join = (body) => call('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+export const checkCode = (code) => call('/api/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
 export const leave = (key) => call('/api/join', { method: 'DELETE', headers: { 'x-key': key } });
 export const results = (key, twin, min = 0) => call(`/api/results?min=${min}${twin ? `&twin=${twin}` : ''}`, { headers: { 'x-key': key } });
 export const pulse = () => call('/api/pulse');

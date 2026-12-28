@@ -67,18 +67,18 @@ export default function App() {
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
   }, [view, count, !data, refresh]); // eslint-disable-line
 
-  const start = (p) => { setPerson(p); api.save({ person: p, answers }); setView('quiz'); };
+  const start = (p) => { setError(''); setPerson(p); api.save({ person: p, answers }); setView('quiz'); };
   const answer = (i, a) => setAnswers((prev) => { const next = prev.map((v, k) => (k === i ? a : v)); api.save({ answers: next }); return next; });
   const finish = async (final) => {
     setError(''); setView('loading');
     if (!key.current) { key.current = api.newKey(); api.save({ key: key.current }); }
     try {
-      const d = await api.join({ first: person.first, initial: person.initial, answers: final, key: key.current });
+      const d = await api.join({ first: person.first, initial: person.initial, code: person.code, answers: final, key: key.current });
       api.save({ joined: true, answers: null, revealed: false, twin: null }); setData(d); setView('reveal');
-    } catch (e) { setError(e.message); }
+    } catch (e) { setError(e.message); if (e.wrongCode) setView('home'); }
   };
 
-  if (view === 'home') return <Home onStart={start} initial={person} />;
+  if (view === 'home') return <Home onStart={start} initial={person} problem={error} />;
   if (view === 'quiz') return <Quiz answers={answers} onAnswer={answer} onFinish={finish} onHome={() => setView('home')} />;
   if (view === 'loading') return (
     <main className="wait">

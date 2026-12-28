@@ -1,5 +1,6 @@
 import { randomBytes, createHash } from 'node:crypto';
 import { store } from '../lib/store.js';
+import { codeIsRight, WRONG_CODE } from '../lib/code.js';
 import { cleanName } from '../lib/names.js';
 import { validAnswers, resultsFor } from '../lib/match.js';
 
@@ -11,6 +12,7 @@ const json = (body, status = 200) => Response.json(body, { status, headers: { 'c
 export async function POST(req) {
   let body;
   try { body = await req.json(); } catch { return json({ error: 'Bad request' }, 400); }
+  if (!codeIsRight(body?.code)) return json({ error: WRONG_CODE, wrongCode: true }, 403);
   const { name, error } = cleanName(body?.first, body?.initial);
   if (error) return json({ error }, 400);
   if (!validAnswers(body.answers)) return json({ error: 'Some answers are missing. Go back and check them.' }, 400);

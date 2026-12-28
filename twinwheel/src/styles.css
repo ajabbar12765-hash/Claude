@@ -29,8 +29,9 @@ h1:focus { outline: none; }
 .brand { font-size: 1.4rem; }
 .home .mega { margin: 30px 0 14px; max-width: 8ch; }
 .home form { margin: 24px 0 8px; }
-.fields { display: grid; grid-template-columns: minmax(0, 1fr) 104px; gap: 12px; align-items: end; max-width: 520px; }
-.fields .btn { grid-column: 1 / -1; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 12px; align-items: end; max-width: 520px; }
+.fields .btn { padding: 0 8px; }
+.code input { text-transform: uppercase; }
 label { font-weight: 700; font-size: 1rem; }
 input { display: block; width: 100%; margin-top: 6px; height: 58px; padding: 0 18px; font-size: 1.25rem; font-weight: 600; background: var(--white); border: 3px solid var(--ink); border-radius: var(--radius); }
 input[aria-invalid] { border-color: var(--red); }
@@ -43,8 +44,6 @@ input[aria-invalid] { border-color: var(--red); }
   .home-copy { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: 88px 0 48px; position: relative; }
   .brand { position: absolute; top: 32px; }
   .home .mega { margin-top: 0; }
-  .fields { grid-template-columns: minmax(0, 1fr) 110px auto; }
-  .fields .btn { grid-column: auto; }
   .home-stage { height: 100svh; }
 }
 
