@@ -43,10 +43,21 @@ function TwinCard({ me, twin, title, note }) {
     <Stage key={twin.id} scene={Pair} frames={PAIR_FRAMES} idle={3600} props={pair} inView className="pair" />
     <div>
       <h2 className="big">{title}</h2>
-      <p className="lede">{twin.common} of {QUESTIONS.length} answers the same. {note}</p>
+      <p className="common"><b>{twin.common}</b> of {QUESTIONS.length} questions in common</p>
+      <p className="lede">{note}</p>
       {same.length > 0 && <ul className="same">{same.map((i) => <li key={i}><Swatch option={me.answers[i]} size={24} />{traitOf(i, me.answers[i])}</li>)}</ul>}
       <p className="small">A better match can take over anytime.</p>
     </div>
+    <details className="compare">
+      <summary>Compare all {QUESTIONS.length} answers</summary>
+      <ol>{[...same, ...QUESTIONS.map((_, i) => i).filter((i) => !same.includes(i))].map((i) => (
+        <li key={i}>
+          <h3>{QUESTIONS[i].ask}</h3>
+          {twin.answers[i] === me.answers[i]
+            ? <p><b>Both</b><Swatch option={me.answers[i]} size={22} />{answerText(i, me.answers[i])}</p>
+            : <><p><b>You</b><Swatch option={me.answers[i]} size={22} />{answerText(i, me.answers[i])}</p><p><b>{twin.name}</b><Swatch option={twin.answers[i]} size={22} />{answerText(i, twin.answers[i])}</p></>}
+        </li>))}</ol>
+    </details>
   </>;
 }
 

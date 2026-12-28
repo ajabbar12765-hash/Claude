@@ -138,6 +138,14 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--berry); }
 .pair { width: 100%; max-width: 560px; aspect-ratio: 100 / 48; }
 .r-twin, .r-unique { overflow: clip; }
 .same { display: flex; flex-wrap: wrap; gap: 10px 22px; margin: 22px 0; font-weight: 700; }
+.common { font-family: var(--display); font-size: clamp(1.25rem, 2.2vw, 1.7rem); line-height: 1.1; margin-bottom: 10px; }
+.common b { font-weight: inherit; font-size: 2.4em; line-height: 0.9; color: var(--blue); }
+.compare summary { width: fit-content; min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; }
+.compare ol { display: grid; gap: 0 48px; margin-top: 12px; }
+.compare li { padding: 16px 0; border-top: 3px solid var(--ink); }
+.compare h3 { font-size: 1.05rem; font-weight: 800; line-height: 1.3; margin-bottom: 8px; }
+.compare li p { display: flex; align-items: center; gap: 8px; min-height: 30px; }
+.compare li b { width: 92px; flex: none; overflow-wrap: anywhere; }
 .r-twin .small { color: var(--ink); }
 .r-unique { background: var(--blue); color: var(--white); display: grid; gap: 20px; align-items: center; }
 .score { width: clamp(180px, 34vw, 400px); height: clamp(110px, 20vw, 230px); }
@@ -157,6 +165,8 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--berry); }
   .r-about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; }
   .r-average { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 64px; }
   .r-unique { grid-template-columns: auto minmax(0, 1fr); gap: 64px; }
+  .compare { grid-column: 1 / -1; }
+  .compare ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .r-facts ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 /* Phones held sideways: scroll a taller scene instead of squashing it */

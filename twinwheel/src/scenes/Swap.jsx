@@ -26,7 +26,7 @@ export function Swap({ me, old, twin, slot, from, to }) {
       <div style={{ position: 'absolute', left: L.side, right: L.side, top: cy + size / 2 + L.h * 0.015, textAlign: 'center' }}>
         {(old || after) && <>
           <div style={display(Math.min(L.title * 1.7, (L.w - L.side * 2) / Math.max(4, shown.name.length * 0.56)), { whiteSpace: 'nowrap', transform: `scale(${after ? t : 1})`, opacity: ease(f, 25, 45) })}>{shown.name}</div>
-          <p style={{ margin: '6px 0 0', fontSize: L.text, fontWeight: 700, opacity: ease(f, 25, 45) }}>From {shown.room}. {shown.common} of {QUESTIONS.length} answers the same</p>
+          <p style={{ margin: '6px 0 0', fontSize: L.text, fontWeight: 700, opacity: ease(f, 25, 45) }}>From {shown.room}. {shown.common} of {QUESTIONS.length} questions in common</p>
         </>}
         {after && old && <Rise at={HIT + 80} as="p" style={{ fontSize: L.text, marginTop: 4 }}>That beats {old.name} with {old.common}.</Rise>}
       </div>

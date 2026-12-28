@@ -40,10 +40,11 @@ export function Twin({ me, twin, count, room, both, from, to }) {
       <div style={place(-apart - (1 - meet) * L.w)}><Wheel answers={me.answers} size={size} rotate={(1 - meet) * -360 + sway(f, NAME)} blade={blade} /></div>
       <div style={{ position: 'absolute', left: L.side, right: L.side, top: cy + size / 2 + L.h * 0.02, textAlign: 'center' }}>
         {f < NAME
-          ? <div style={{ ...display(L.title * 1.2), opacity: ease(f, COUNT - 15, COUNT) }}>{found} the same</div>
+          ? <div style={{ ...display(L.title * 1.2), opacity: ease(f, COUNT - 15, COUNT) }}>{found} in common</div>
           : <>
               <div style={display(Math.min(L.title * 1.9, (L.w - L.side * 2) / Math.max(4, twin.name.length * 0.56)), { transform: `scale(${end})`, whiteSpace: 'nowrap' })}>{twin.name}</div>
-              <Rise at={NAME + 34} as="p" style={{ fontSize: L.text, fontWeight: 700, marginTop: 6 }}>{room ? '' : `From ${twin.room}. `}{twin.common} of {QUESTIONS.length} answers the same{both ? '. They’re in your class, so they’re your class twin too!' : twin.ties > 0 ? `. ${twin.ties} more ${twin.ties === 1 ? 'person' : 'people'} came just as close.` : room ? '. Best match in your class.' : '. Nobody else matched you that well.'}</Rise>
+              <div style={{ ...display(L.text * 1.25), display: 'inline-block', marginTop: 8, padding: '0.45em 0.9em', borderRadius: 99, background: 'var(--ink)', color: 'var(--white)', transform: `scale(${pop(f, NAME + 22)})` }}>{twin.common} of {QUESTIONS.length} questions in common</div>
+              <Rise at={NAME + 40} as="p" style={{ fontSize: L.text, fontWeight: 700, marginTop: 8 }}>{room ? '' : `From ${twin.room}. `}{both ? 'They’re in your class, so they’re your class twin too!' : twin.ties > 0 ? `${twin.ties} more ${twin.ties === 1 ? 'person' : 'people'} came just as close.` : room ? 'Best match in your class.' : 'Nobody else matched you that well.'}</Rise>
             </>}
       </div>
       <Burst at={LAND - 4} x={cx} y={cy} count={16} power={0.7} seed="land" />
