@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { QUESTIONS } from '../lib/questions.js';
 import * as api from './api.js';
+import { changes, snapshot } from './changes.js';
 import Stage from './Stage.jsx';
 import { Waiting, WAIT_FRAMES } from './scenes/Page.jsx';
 import Home from './Home.jsx';
@@ -19,6 +20,9 @@ export default function App() {
   const [answers, setAnswers] = useState(saved.answers || blank());
   const [data, setData] = useState(null);
   const [swaps, setSwaps] = useState([]); // better twins waiting to be shown: { slot, old, twin }
+  const [avgSeen, setAvgSeen] = useState(saved.averages || null); // the averages this person last saw
+  const [recap, setRecap] = useState(null); // a recap being played: { items, joined, upTo }
+  const [lastRecap, setLastRecap] = useState(null);
   const [error, setError] = useState('');
   const key = useRef(saved.key || null);
   const twinSeen = useRef({ twin: saved.twin || null, classTwin: saved.classTwin || null }); // twins this person has actually been shown
@@ -26,10 +30,13 @@ export default function App() {
 
   const reset = useCallback(() => {
     api.forget(); key.current = null; twinSeen.current = { twin: null, classTwin: null };
-    setPerson(null); setAnswers(blank()); setData(null); setSwaps([]); setError(''); setView('home');
+    setPerson(null); setAnswers(blank()); setData(null); setSwaps([]); setAvgSeen(null); setRecap(null); setLastRecap(null); setError(''); setView('home');
   }, []);
 
   const seen = (slot, twin) => { twinSeen.current[slot] = twin; api.save({ [slot]: twin }); };
+
+  const sawAverages = useCallback((snap) => { setAvgSeen(snap); api.save({ averages: snap }); }, []);
+  const recapOf = (before, d) => { const items = changes(before, d); return items.length ? { items, joined: d.count - before.count, upTo: snapshot(d) } : null; };
 
   // Take new results. On the results page, a better twin plays the swap scene.
   const accept = useCallback((d, showing) => {
@@ -57,6 +64,8 @@ export default function App() {
     try {
       const d = await api.results(key.current, twinSeen.current.twin?.id, twinSeen.current.classTwin?.id), done = api.load().revealed;
       setPerson({ name: d.me.name }); setView(done ? 'results' : 'reveal'); accept(d, done);
+      // Anything that moved while you were away plays straight away.
+      if (done) { const before = api.load().averages; if (before) setRecap(recapOf(before, d)); else sawAverages(snapshot(d)); }
     } catch (e) { if (e.status === 404) reset(); else setError(e.message); }
   }, [accept, reset]);
   useEffect(() => { if (saved.joined) open(); }, []); // eslint-disable-line
@@ -82,7 +91,7 @@ export default function App() {
     if (!key.current) { key.current = api.newKey(); api.save({ key: key.current }); }
     try {
       const d = await api.join({ first: person.first, initial: person.initial, room: person.room, code: person.code, answers: final, key: key.current });
-      api.save({ joined: true, answers: null, revealed: false, twin: null, classTwin: null }); setData(d); setView('reveal');
+      api.save({ joined: true, answers: null, revealed: false, twin: null, classTwin: null, averages: null }); setData(d); setView('reveal');
     } catch (e) { setError(e.message); if (e.wrongCode) setView('home'); }
   };
 
@@ -95,9 +104,11 @@ export default function App() {
       {error && <><p role="alert">{error}</p><button className="btn" onClick={() => (api.load().joined ? open() : finish(answers))}>Try again</button></>}
     </main>
   );
-  if (view === 'reveal') return <Reveal data={data} onTwin={seen} onDone={() => { api.save({ revealed: true }); setView('results'); accept(data, true); }} />;
+  if (view === 'reveal') return <Reveal data={data} onTwin={seen} onDone={() => { api.save({ revealed: true }); sawAverages(snapshot(data)); setView('results'); accept(data, true); }} />;
+  const waiting = !recap && avgSeen ? recapOf(avgSeen, data) : null;
   return (
-    <Results data={data} swap={swaps[0]} onSwapDone={() => { seen(swaps[0].slot, swaps[0].twin); setSwaps(swaps.slice(1)); }} onReplay={() => setView('reveal')}
+    <Results data={data} recap={recap} waiting={waiting} lastRecap={lastRecap} onRecap={() => setRecap(waiting)}
+      onRecapDone={() => { sawAverages(recap.upTo); setLastRecap(recap); setRecap(null); }} swap={swaps[0]} onSwapDone={() => { seen(swaps[0].slot, swaps[0].twin); setSwaps(swaps.slice(1)); }} onReplay={() => setView('reveal')}
       onNewPerson={reset} onLeave={async () => { await api.leave(key.current); reset(); }} />
   );
 }

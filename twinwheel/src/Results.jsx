@@ -4,6 +4,8 @@ import Stage from './Stage.jsx';
 import { TraitSpin, SPIN_FRAMES } from './scenes/Traits.jsx';
 import { AVERAGE_FRAMES, AverageSpin, PAIR_FRAMES, Pair, PARADE_FRAMES, Parade, Score, SCORE_FRAMES } from './scenes/Page.jsx';
 import Spinnable from './Spinnable.jsx';
+import { Recap, recapFrames } from './scenes/Recap.jsx';
+import { averagesChanged } from './changes.js';
 import { Swap, SWAP_FRAMES } from './scenes/Swap.jsx';
 import { GROUPS, Swatch, Wheel } from './wheel.jsx';
 import { averageLine, averageStudent, nickname, overview, sliders } from './overview.js';
@@ -24,6 +26,21 @@ function SwapShow({ me, swap, onDone }) {
     </main>
   );
 }
+
+function RecapShow({ recap, onDone }) {
+  const [ready, setReady] = useState(false), btn = useRef(null);
+  const props = useMemo(() => ({ items: recap.items, joined: recap.joined, from: 'var(--mist)', to: 'var(--orange)' }), [recap]);
+  useEffect(() => { if (ready) btn.current?.focus({ preventScroll: true }); }, [ready]);
+  return (
+    <main className="reveal">
+      <h1 className="sr">What changed</h1>
+      <Stage scene={Recap} frames={recapFrames(recap.items.length)} idle={3600} props={props} onEnd={() => setReady(true)} className="fill" />
+      <div className="reveal-foot">{ready && <button ref={btn} className="btn" onClick={onDone}>See everything</button>}</div>
+    </main>
+  );
+}
+
+const Side = ({ kind, v }) => (kind === 'number' ? v : <>{v.option !== null && <Swatch option={v.option} size={20} />}{v.text}</>);
 
 function Remove({ onLeave }) {
   const [step, setStep] = useState('idle');
@@ -69,16 +86,18 @@ function classRow(q, room, i) {
   return ties > 1 ? `Tie between ${ties} answers` : <><Swatch option={top} size={22} />{q.options[top].label}</>;
 }
 
-export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson, onLeave }) {
+export default function Results({ data, swap, recap, waiting, lastRecap, onRecap, onRecapDone, onSwapDone, onReplay, onNewPerson, onLeave }) {
   const { me, twin, unique, counts, count, room } = data, both = !!twin && twin.id === room.twin?.id;
   const spin = useMemo(() => ({ answers: me.answers }), [me.id]); // eslint-disable-line
   const avg = averageStudent(room), avgKey = avg.answers.join('');
   const avgProps = useMemo(() => ({ answers: avg.answers }), [avgKey]); // eslint-disable-line
   const score = useMemo(() => ({ score: unique?.score ?? 0 }), [unique?.score]);
   if (swap) return <SwapShow key={swap.slot + swap.twin.id} me={me} swap={swap} onDone={onSwapDone} />;
+  if (recap) return <RecapShow recap={recap} onDone={onRecapDone} />;
 
   return (
     <main className="results">
+      <div className="news-live" role="status">{waiting && <div className="news"><span>{averagesChanged(waiting.items.length)}</span><button className="btn" onClick={onRecap}>Watch the recap</button></div>}</div>
       <section className="r-traits">
         <div className="r-traits-copy">
           <p className="who">{me.name}, {me.room}</p>
@@ -150,6 +169,12 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
       {unique && <section className="r-facts">
         <h2 className="big">You, {room.name} and the grade</h2>
         <p className="lede">{count} people have answered so far, {room.count} from {room.name}.</p>
+        {lastRecap && <details className="compare">
+          <summary>What changed since last time ({lastRecap.items.length})</summary>
+          <ol>{lastRecap.items.map((c) => (
+            <li key={c.id}><h3>{c.name}, {c.group === 'Grade' ? 'grade' : c.group}</h3><p><b>Before</b><Side kind={c.kind} v={c.from} /></p><p><b>Now</b><Side kind={c.kind} v={c.to} />{c.unit && ` ${c.unit}`}</p></li>
+          ))}</ol>
+        </details>}
         <ol>
           {QUESTIONS.map((q, i) => {
             const c = counts[i], a = me.answers[i], top = c.indexOf(Math.max(...c));

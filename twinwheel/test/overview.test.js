@@ -24,3 +24,16 @@ test('average student is the class mode, or the rounded mean on scales', () => {
   const people = [0, 0, 3].map((v) => ({ answers: QUESTIONS.map(() => v) }));
   averageStudent({ counts: countAnswers(people) }).answers.forEach((a, i) => assert.equal(a, QUESTIONS[i].type === 'scale' ? 1 : 0));
 });
+
+test('recap lists exactly the averages that read differently', async () => {
+  const { changes, snapshot } = await import('../src/changes.js');
+  const person = (a) => ({ answers: QUESTIONS.map(() => a) });
+  const data = (list) => ({ count: list.length, counts: countAnswers(list), room: { name: '7K', counts: countAnswers(list.slice(0, 2)) } });
+  const before = data([person(0), person(0), person(1)]);
+  assert.deepEqual(changes(snapshot(before), before), []);
+  const items = changes(snapshot(before), data([person(0), person(0), person(1), person(3), person(3), person(3)]));
+  assert.ok(items.every((c) => c.group === 'Grade'), 'class did not change');
+  assert.equal(items.filter((c) => c.kind === 'top').length, QUESTIONS.filter((q) => q.type === 'choice').length);
+  const talk = items.find((c) => c.id === 'Grade-talk');
+  assert.deepEqual([talk.from, talk.to], ['1.3', '2.7']);
+});
