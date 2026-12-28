@@ -4,10 +4,10 @@ import { QUESTIONS, traitOf } from '../lib/questions.js';
 // One colour per option. `on` is the text colour that stays readable on it.
 export const OPTIONS = [
   { fill: 'var(--blue)', on: 'var(--white)' },
-  { fill: 'var(--red)', on: 'var(--white)' },
-  { fill: 'var(--yellow)', on: 'var(--ink)' },
-  { fill: 'var(--green)', on: 'var(--white)' },
-  { fill: 'var(--pink)', on: 'var(--ink)' },
+  { fill: 'var(--berry)', on: 'var(--white)' },
+  { fill: 'var(--lime)', on: 'var(--ink)' },
+  { fill: 'var(--teal)', on: 'var(--white)' },
+  { fill: 'var(--orange)', on: 'var(--ink)' },
 ];
 const LENGTHS = [96, 84, 90, 78, 72];
 const N = QUESTIONS.length, STEP = 360 / N;

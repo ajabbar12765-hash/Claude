@@ -8,7 +8,7 @@ import { average, choiceVerdict, nickname, scaleVerdict, uniqueRank } from './fa
 
 function SwapShow({ me, swap, onDone }) {
   const [ready, setReady] = useState(false), btn = useRef(null);
-  const props = useMemo(() => ({ me, ...swap, from: 'var(--sky)', to: 'var(--yellow)' }), [swap]); // eslint-disable-line
+  const props = useMemo(() => ({ me, ...swap, from: 'var(--mist)', to: 'var(--lime)' }), [swap]); // eslint-disable-line
   useEffect(() => { if (ready) btn.current?.focus({ preventScroll: true }); }, [ready]);
   return (
     <main className="reveal">

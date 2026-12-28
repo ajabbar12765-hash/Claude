@@ -7,7 +7,7 @@ import { Twin, TWIN_FRAMES } from './scenes/Twin.jsx';
 import { Traits, TRAITS_FRAMES } from './scenes/Traits.jsx';
 
 // Never a colour that the chart on top also uses.
-const FACT_BG = ['sky', 'white', 'pink', 'sky', 'pink', 'white', 'pink', 'sky', 'white', 'pink', 'white', 'sky'].map((c) => `var(--${c})`);
+const FACT_BG = ['mist', 'white', 'orange', 'mist', 'orange', 'white', 'orange', 'mist', 'white', 'orange', 'white', 'mist'].map((c) => `var(--${c})`);
 
 export default function Reveal({ data, onTwin, onDone }) {
   // Numbers stay as they were when the show started, so nothing jumps mid-reveal.
@@ -17,10 +17,10 @@ export default function Reveal({ data, onTwin, onDone }) {
     if (d.unique) {
       QUESTIONS.forEach((_, i) => list.push({ kind: 'fact', scene: Fact, frames: FACT_FRAMES, bg: FACT_BG[i], props: { index: i, counts: d.counts[i], room: d.room, answers: d.me.answers }, next: i === 11 ? 'My uniqueness score' : 'Next fact' }));
       list.push({ kind: 'unique', scene: Unique, frames: UNIQUE_FRAMES, bg: 'var(--blue)', props: d.unique, next: 'Find my twin' });
-      list.push({ kind: 'twin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--yellow)', props: { me: d.me, twin: d.twin, count: d.count, both }, next: d.room.twin && !both ? 'Find my class twin' : 'Show my wheel' });
-      if (d.room.twin && !both) list.push({ kind: 'classTwin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--sky)', props: { me: d.me, twin: d.room.twin, count: d.room.count, room: d.room.name }, next: 'Show my wheel' });
+      list.push({ kind: 'twin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--lime)', props: { me: d.me, twin: d.twin, count: d.count, both }, next: d.room.twin && !both ? 'Find my class twin' : 'Show my wheel' });
+      if (d.room.twin && !both) list.push({ kind: 'classTwin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--mist)', props: { me: d.me, twin: d.room.twin, count: d.room.count, room: d.room.name }, next: 'Show my wheel' });
     }
-    list.push({ kind: 'traits', scene: Traits, frames: TRAITS_FRAMES, bg: 'var(--pink)', props: { me: d.me }, next: 'See everything' });
+    list.push({ kind: 'traits', scene: Traits, frames: TRAITS_FRAMES, bg: 'var(--orange)', props: { me: d.me }, next: 'See everything' });
     return list.map((s, i) => ({ ...s, props: { ...s.props, from: i ? list[i - 1].bg : 'var(--ink)', to: s.bg } }));
   }, [d]);
 

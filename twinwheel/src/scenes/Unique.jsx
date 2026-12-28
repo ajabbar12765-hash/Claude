@@ -19,7 +19,7 @@ export function Unique({ score, moreThan, from, to }) {
             <g transform={`rotate(${inOut(f, 40, 240, -90, 0)})`}>
               {Array.from({ length: 100 }, (_, i) => {
                 const on = i < n - 0.01, a = i * 3.6, [x1, y1] = polar(68, a), [x2, y2] = polar(on ? 97 : 84, a + 1.2);
-                return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? 'var(--yellow)' : 'rgb(255 255 255 / 0.28)'} strokeWidth={on ? 3.3 : 2} strokeLinecap="round" />;
+                return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke={on ? 'var(--lime)' : 'rgb(255 255 255 / 0.28)'} strokeWidth={on ? 3.3 : 2} strokeLinecap="round" />;
               })}
             </g>
           </svg>
