@@ -4,7 +4,7 @@ import { QUESTIONS } from '../../lib/questions.js';
 import { inCommon } from '../../lib/match.js';
 import { Wheel } from '../wheel.jsx';
 import { averageLine, averageStudent, overview, sliders } from '../overview.js';
-import { FanIn, Rise, display, ease, pop, useLayout } from './kit.jsx';
+import { Burst, sway, FanIn, Rise, display, ease, pop, useLayout } from './kit.jsx';
 
 export const OVERVIEW_FRAMES = 460, CLASS_FRAMES = 420;
 const x = (v) => `${v}%`;
@@ -29,7 +29,7 @@ export function Overview({ me, room, counts, from, to }) {
                   <div style={{ position: 'relative', height: dot, margin: `0 ${dot / 2}px` }}>
                     <div style={{ position: 'absolute', left: 0, right: 0, top: dot / 2 - 3, height: 6, borderRadius: 6, background: 'var(--ink)' }} />
                     {showClass && <div style={{ position: 'absolute', left: x(s.room), top: dot * 0.1, width: 8, height: dot * 0.8, marginLeft: -4, borderRadius: 8, background: 'var(--berry)', transform: `scaleY(${pop(f, at + 40)})` }} />}
-                    <div style={{ position: 'absolute', inset: 0, transform: `translateX(${s.you * t}%)` }}><div style={{ position: 'absolute', left: -dot / 2 }}><Wheel answers={me.answers} size={dot} rotate={-360 * (1 - t)} /></div></div>
+                    <div style={{ position: 'absolute', inset: 0, transform: `translateX(${s.you * t}%)` }}><div style={{ position: 'absolute', left: -dot / 2 }}><Wheel answers={me.answers} size={dot} rotate={-360 * (1 - t) + sway(f, 400, 14)} /></div></div>
                   </div>
                 </div>
               );
@@ -55,7 +55,7 @@ export function ClassAverage({ me, room, from, to }) {
       <div style={{ position: 'absolute', top: L.tight ? 36 : L.top, bottom: L.foot, left: L.side, right: L.side, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: L.h * 0.018 }}>
         <Rise at={22} as="h2" style={display(L.title * 0.8)}>The average {room.name} student</Rise>
         <div style={{ transform: `scale(${ease(f, 30, 70, 0.5, 1)})`, opacity: ease(f, 30, 50) }}>
-          <Wheel answers={avg.answers} size={size} rotate={ease(f, 40, 230, -540, 0)} blade={(i) => ({ scale: pop(f, 60 + i * 12), opacity: 1 })} />
+          <Wheel answers={avg.answers} size={size} rotate={ease(f, 40, 230, -540, 0) + sway(f, 230)} blade={(i) => ({ scale: pop(f, 60 + i * 12), opacity: 1 })} />
         </div>
         <div style={display(L.title * (L.wide ? 1.15 : 0.95), { transform: `scale(${pop(f, 225, { damping: 9 })})` })}>{avg.title}</div>
         <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: '4px 18px', maxWidth: 620, fontSize: L.tight ? 15 : L.text, fontWeight: 600 }}>
@@ -63,6 +63,7 @@ export function ClassAverage({ me, room, from, to }) {
         </div>
         <Rise at={350} as="p" style={{ fontSize: L.tight ? 16 : L.text * 1.1, fontWeight: 800 }}>You match on {same} of {QUESTIONS.length} answers.</Rise>
       </div>
+      <Burst at={225} x={L.w / 2} y={L.h * 0.45} count={36} power={L.wide ? 1.3 : 0.9} seed="class" />
     </AbsoluteFill>
   );
 }

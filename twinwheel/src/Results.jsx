@@ -2,11 +2,15 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QUESTIONS, answerText, traitOf } from '../lib/questions.js';
 import Stage from './Stage.jsx';
 import { TraitSpin, SPIN_FRAMES } from './scenes/Traits.jsx';
+import { AVERAGE_FRAMES, AverageSpin, PAIR_FRAMES, Pair, PARADE_FRAMES, Parade, Score, SCORE_FRAMES } from './scenes/Page.jsx';
+import Spinnable from './Spinnable.jsx';
 import { Swap, SWAP_FRAMES } from './scenes/Swap.jsx';
 import { GROUPS, Swatch, Wheel } from './wheel.jsx';
 import { averageLine, averageStudent, nickname, overview, sliders } from './overview.js';
 import { inCommon } from '../lib/match.js';
 import { average, choiceVerdict, scaleVerdict, uniqueRank } from './facts.js';
+
+const NONE = {};
 
 function SwapShow({ me, swap, onDone }) {
   const [ready, setReady] = useState(false), btn = useRef(null);
@@ -15,7 +19,7 @@ function SwapShow({ me, swap, onDone }) {
   return (
     <main className="reveal">
       <h1 className="sr">Your twin changed</h1>
-      <Stage scene={Swap} frames={SWAP_FRAMES} props={props} onEnd={() => setReady(true)} className="fill" />
+      <Stage scene={Swap} frames={SWAP_FRAMES} idle={3600} props={props} onEnd={() => setReady(true)} className="fill" />
       <div className="reveal-foot">{ready && <button ref={btn} className="btn" onClick={onDone}>See everything</button>}</div>
     </main>
   );
@@ -34,8 +38,9 @@ function Remove({ onLeave }) {
 
 function TwinCard({ me, twin, title, note }) {
   const same = QUESTIONS.map((_, i) => i).filter((i) => twin.answers[i] === me.answers[i]);
+  const pair = useMemo(() => ({ me: me.answers, twin: twin.answers }), [twin.id]); // eslint-disable-line
   return <>
-    <div className="pair"><Wheel answers={me.answers} size="100%" /><Wheel answers={twin.answers} size="100%" /></div>
+    <Stage key={twin.id} scene={Pair} frames={PAIR_FRAMES} idle={3600} props={pair} inView className="pair" />
     <div>
       <h2 className="big">{title}</h2>
       <p className="lede">{twin.common} of {QUESTIONS.length} answers the same. {note}</p>
@@ -56,9 +61,10 @@ function classRow(q, room, i) {
 export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson, onLeave }) {
   const { me, twin, unique, counts, count, room } = data, both = !!twin && twin.id === room.twin?.id;
   const spin = useMemo(() => ({ answers: me.answers }), [me.id]); // eslint-disable-line
+  const avg = averageStudent(room), avgKey = avg.answers.join('');
+  const avgProps = useMemo(() => ({ answers: avg.answers }), [avgKey]); // eslint-disable-line
+  const score = useMemo(() => ({ score: unique?.score ?? 0 }), [unique?.score]);
   if (swap) return <SwapShow key={swap.slot + swap.twin.id} me={me} swap={swap} onDone={onSwapDone} />;
-
-  const avg = averageStudent(room);
 
   return (
     <main className="results">
@@ -72,7 +78,10 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
             ))}
           </dl>
         </div>
-        <Stage scene={TraitSpin} frames={SPIN_FRAMES} props={spin} className="r-wheel" />
+        <div className="r-wheel">
+          <Spinnable className="r-spin"><Stage scene={TraitSpin} frames={SPIN_FRAMES} props={spin} className="full" /></Spinnable>
+          <p className="hint">Give it a spin</p>
+        </div>
       </section>
 
       <section className="r-about">
@@ -110,7 +119,7 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
       </section>}
 
       {unique && <section className="r-unique">
-        <p className="score">{unique.score}</p>
+        <Stage key={unique.score} scene={Score} frames={SCORE_FRAMES} props={score} inView className="score" />
         <div>
           <h2 className="big">Your uniqueness score</h2>
           <p className="lede">On an average question, {unique.score}% of the grade picked something different from you. {uniqueRank(unique.moreThan)}</p>
@@ -118,7 +127,7 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
       </section>}
 
       {room.count > 1 && <section className="r-average">
-        <Wheel answers={avg.answers} size="100%" />
+        <Stage key={avgKey} scene={AverageSpin} frames={AVERAGE_FRAMES} idle={3600} props={avgProps} inView className="avg-stage" />
         <div>
           <h2 className="big">The average {room.name} student</h2>
           <p className="nick">{avg.title}</p>
@@ -146,6 +155,7 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
         </ol>
       </section>}
 
+      <Stage scene={Parade} frames={PARADE_FRAMES} props={NONE} loop className="parade" />
       <footer className="r-foot">
         <button className="btn" onClick={onReplay}>Watch it again</button>
         <button className="link" onClick={onNewPerson}>Someone else’s turn on this device</button>

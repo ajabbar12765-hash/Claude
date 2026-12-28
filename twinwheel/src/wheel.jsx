@@ -9,14 +9,14 @@ export const OPTIONS = [
   { fill: 'var(--teal)', on: 'var(--white)' },
   { fill: 'var(--orange)', on: 'var(--ink)' },
 ];
-const LENGTHS = [96, 84, 90, 78, 72];
+export const LENGTHS = [96, 84, 90, 78, 72];
 const N = QUESTIONS.length, STEP = 360 / N;
 
 export const polar = (r, deg) => {
   const t = ((deg - 90) * Math.PI) / 180;
   return [+(r * Math.cos(t)).toFixed(2), +(r * Math.sin(t)).toFixed(2)];
 };
-const bladePath = (len, soft) => {
+export const bladePath = (len, soft) => {
   const [ax, ay] = polar(len, 0.8), [cx, cy] = polar(len * 1.05, STEP * 0.62), [bx, by] = polar(len * (soft ? 0.88 : 0.68), STEP - 0.8);
   return `M0 0L${ax} ${ay}Q${cx} ${cy} ${bx} ${by}Z`;
 };

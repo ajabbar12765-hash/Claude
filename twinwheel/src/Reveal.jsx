@@ -35,7 +35,7 @@ export default function Reveal({ data, onTwin, onDone }) {
   return (
     <main className="reveal" data-dark={s.kind === 'unique' || undefined}>
       <h1 className="sr">Your results</h1>
-      <Stage key={n} scene={s.scene} frames={s.frames} props={s.props} onEnd={() => setReady(true)} className="fill" />
+      <Stage key={n} scene={s.scene} frames={s.frames} idle={3600} props={s.props} onEnd={() => setReady(true)} className="fill" />
       <div className="reveal-top">
         <p>{s.kind === 'fact' ? `Fact ${n + 1} of ${QUESTIONS.length}` : ''}</p>
         {s.kind === 'fact' && n < 11 && <button className="link" onClick={() => go(12)}>Skip to my score</button>}

@@ -1,12 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { QUESTIONS } from '../lib/questions.js';
 import * as api from './api.js';
+import Stage from './Stage.jsx';
+import { Waiting, WAIT_FRAMES } from './scenes/Page.jsx';
 import Home from './Home.jsx';
 import Quiz from './Quiz.jsx';
 import Reveal from './Reveal.jsx';
 import Results from './Results.jsx';
 
 const POLL_MS = 20000;
+const NONE = {};
 const blank = () => Array(QUESTIONS.length).fill(null);
 
 export default function App() {
@@ -87,6 +90,7 @@ export default function App() {
   if (view === 'quiz') return <Quiz answers={answers} onAnswer={answer} onFinish={finish} onHome={() => setView('home')} />;
   if (view === 'loading') return (
     <main className="wait">
+      {!error && <Stage scene={Waiting} frames={WAIT_FRAMES} props={NONE} loop className="wait-stage" />}
       <h1 className="title">{error ? 'That didn’t work' : 'Counting answers…'}</h1>
       {error && <><p role="alert">{error}</p><button className="btn" onClick={() => (api.load().joined ? open() : finish(answers))}>Try again</button></>}
     </main>

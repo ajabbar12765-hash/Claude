@@ -27,7 +27,7 @@ export default function Home({ onStart, initial, problem }) {
     <main className="home">
       <div className="home-copy">
         <p className="brand">Twinwheel</p>
-        <h1 className="mega">Find your grade 7 twin</h1>
+        <h1 className="mega drop" aria-label="Find your grade 7 twin">{['Find', 'your', 'grade 7'].map((w, i) => <React.Fragment key={w}><span aria-hidden="true" style={{ '--i': i }}>{w}</span> </React.Fragment>)}<span aria-hidden="true" className="twinned" data-text="twin" style={{ '--i': 3 }}>twin</span></h1>
         <p className="lede">Answer 12 quick questions and meet the person who thinks most like you.</p>
         <form onSubmit={submit} noValidate>
           <div className="fields">

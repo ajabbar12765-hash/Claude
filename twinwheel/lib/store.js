@@ -3,15 +3,20 @@
 // the same moment can't erase each other. Submissions that arrive together share a write.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const DATA_FILE = 'grade7-v1.json';
+const DATA_FILE = 'grade7-v2.json';
 const FRESH_MS = 5000;
+const GIVE_UP_MS = 40000;
+
+// Once the file passes about 1 KB it can be served compressed, and its ETag then becomes
+// "weak" (W/"..."), which never matches a conditional write. Always compare the strong form.
+export const strongTag = (etag) => etag.replace(/^W\//, '');
 
 const blobDriver = {
   async read() {
     const { get } = await import('@vercel/blob');
-    const r = await get(DATA_FILE, { access: 'private', useCache: false });
+    const r = await get(DATA_FILE, { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } });
     if (!r) return { people: [], etag: null };
-    return { people: JSON.parse(await new Response(r.stream).text()).people, etag: r.blob.etag };
+    return { people: JSON.parse(await new Response(r.stream).text()).people, etag: strongTag(r.blob.etag) };
   },
   // Returns the new etag, or null when somebody else wrote first.
   async write(people, etag) {
@@ -21,7 +26,7 @@ const blobDriver = {
         access: 'private', contentType: 'application/json', addRandomSuffix: false,
         ...(etag ? { ifMatch: etag, allowOverwrite: true } : { allowOverwrite: false }),
       });
-      return r.etag;
+      return strongTag(r.etag);
     } catch (e) {
       if (e instanceof BlobPreconditionFailedError || (!etag && /already exists/i.test(e.message))) return null;
       throw e;
@@ -58,6 +63,7 @@ export function createStore(driver) {
     running = true;
     while (queue.length) {
       const batch = queue; queue = [];
+      const started = Date.now();
       try {
         for (let attempt = 0; ; attempt++) {
           const { people, etag } = await driver.read();
@@ -69,8 +75,10 @@ export function createStore(driver) {
             batch.forEach((job, i) => job.resolve({ value: out[i], people: next }));
             break;
           }
-          if (attempt >= 11) throw new Error('Storage is busy');
-          await new Promise((r) => setTimeout(r, 40 + Math.random() * 150 * (attempt + 1)));
+          if (Date.now() - started > GIVE_UP_MS) throw new Error(`Storage is busy: ${attempt + 1} tries, tag ${etag}`);
+          // Spread out more after each clash. Anyone who arrives meanwhile joins the next try.
+          await new Promise((r) => setTimeout(r, 60 + Math.random() * Math.min(3000, 250 * 1.6 ** attempt)));
+          batch.push(...queue.splice(0));
         }
       } catch (e) { batch.forEach((job) => job.reject(e)); }
     }

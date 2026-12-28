@@ -1,6 +1,6 @@
 import React from 'react';
-import { AbsoluteFill, Easing, interpolate, spring, useCurrentFrame, useVideoConfig } from 'remotion';
-import { polar } from '../wheel.jsx';
+import { AbsoluteFill, Easing, interpolate, random, spring, useCurrentFrame, useVideoConfig } from 'remotion';
+import { bladePath, OPTIONS, polar } from '../wheel.jsx';
 
 const clamp = { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' };
 export const ease = (f, from, to, a = 0, b = 1) => interpolate(f, [from, to], [a, b], { ...clamp, easing: Easing.bezier(0.2, 0.8, 0.2, 1) });
@@ -9,6 +9,10 @@ export const pop = (f, at, config = {}) => (f < at ? 0 : spring({ frame: f - at,
 
 // The new colour opens like a pinwheel: twelve blades sweep round until they fill the screen.
 export function FanIn({ from, to, frames = 40 }) {
+  const f = useCurrentFrame();
+  return <><Fan from={from} to={to} frames={frames} />{f >= frames && <Backdrop />}</>;
+}
+function Fan({ from, to, frames }) {
   const f = useCurrentFrame(), { width, height } = useVideoConfig();
   const t = inOut(f, 0, frames);
   if (t >= 1 || from === to) return <AbsoluteFill style={{ background: to }} />;
@@ -26,6 +30,39 @@ export function FanIn({ from, to, frames = 40 }) {
     </AbsoluteFill>
   );
 }
+
+// Two huge, faint pinwheels that never stop turning, so a finished scene still breathes.
+function Backdrop() {
+  const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig(), R = Math.max(w, h) * 0.42;
+  const one = (cx, cy, r, turn) => (
+    <g transform={`translate(${cx} ${cy}) rotate(${turn}) scale(${r / 100})`}>{Array.from({ length: 12 }, (_, i) => <path key={i} d={bladePath(100)} transform={`rotate(${i * 30})`} />)}</g>
+  );
+  return (
+    <AbsoluteFill style={{ opacity: 0.055 * ease(f, 40, 100) }}>
+      <svg width={w} height={h} fill="currentColor">{one(w * 1.0, h * 0.98, R, f * 0.09)}{one(0, h * 0.06, R * 0.62, -f * 0.13)}</svg>
+    </AbsoluteFill>
+  );
+}
+
+// Blades thrown out from a point, then falling. The same throw every time it plays.
+export function Burst({ at, x, y, count = 34, power = 1, seed = 'b' }) {
+  const f = useCurrentFrame() - at, { width, height } = useVideoConfig();
+  if (f < 0 || f > 150) return null;
+  return (
+    <AbsoluteFill style={{ pointerEvents: 'none' }}>
+      <svg width={width} height={height}>
+        {Array.from({ length: count }, (_, i) => {
+          const r = (k) => random(`${seed}${i}${k}`), angle = r('a') * Math.PI * 2, speed = (7 + r('s') * 13) * power, drag = (1 - Math.exp(-f / 22)) * 22;
+          const px = x + Math.cos(angle) * speed * drag, py = y + Math.sin(angle) * speed * drag * 0.85 + f * f * 0.028;
+          return <path key={i} d={bladePath(22 + r('z') * 20)} fill={OPTIONS[i % 5].fill} stroke="var(--ink)" strokeWidth="1.5" opacity={interpolate(f, [95, 150], [1, 0], clamp)}
+            transform={`translate(${px} ${py}) rotate(${r('t') * 360 + f * (r('v') - 0.5) * 16}) scale(${Math.min(1, f / 8)})`} />;
+        })}
+      </svg>
+    </AbsoluteFill>
+  );
+}
+// A slow rocking motion that fades in once a scene has finished.
+export const sway = (f, from, amount = 5) => (f <= from ? 0 : Math.sin((f - from) / 38) * amount * Math.min(1, (f - from) / 60));
 
 export function Rise({ at, children, style, as: Tag = 'div', y = 28 }) {
   const f = useCurrentFrame(), t = ease(f, at, at + 32);
