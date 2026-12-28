@@ -1,103 +1,15 @@
-// The night scene: Karachi's skyline, the sea, and every firework.
+// The flat version of the scene, used when a device has no WebGL. Karachi's skyline, the sea, and every firework.
 // Particle positions are pure functions of time, so a burst can also be drawn as one still
 // frame for people who prefer reduced motion.
-import { SHAPES, hue } from './genes.js';
+import { hue } from './genes.js';
+import { RISE, isHeavy, lifeOf, particles, seeded } from './shapes.js';
 
 const TAU = Math.PI * 2;
-const RISE = 1.15;
-const LIFE = { willow: 4.4, palm: 3.6 };
-
-function seeded(seed) {
-  let s = seed >>> 0;
-  return () => {
-    s = (s + 0x6d2b79f5) >>> 0;
-    let t = Math.imul(s ^ (s >>> 15), 1 | s);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
-/** Unit directions for each shape. `c` is 0 for the outer colour, 1 for the inner. */
-function particles(g, rnd) {
-  const out = [];
-  const add = (x, y, c = 0, j = 0.03) => out.push({ x: x + (rnd() - 0.5) * j, y: y + (rnd() - 0.5) * j, c, k: rnd() });
-  const ball = (n, r, c) => {
-    for (let i = 0; i < n; i++) {
-      const z = 1 - (2 * (i + 0.5)) / n;
-      const q = Math.sqrt(1 - z * z);
-      const a = i * 2.39996;
-      add(Math.cos(a) * q * r, (Math.sin(a) * q * 0.96 + z * 0.2) * r, c, 0.05);
-    }
-  };
-  const ringOf = (n, rx, ry, tilt, c) => {
-    for (let i = 0; i < n; i++) {
-      const a = (i / n) * TAU;
-      const x = Math.cos(a) * rx;
-      const y = Math.sin(a) * ry;
-      add(x * Math.cos(tilt) - y * Math.sin(tilt), x * Math.sin(tilt) + y * Math.cos(tilt), c, 0.015);
-    }
-  };
-  switch (SHAPES[g.shape]) {
-    case 'peony': ball(150, 1, 0); ball(50, 0.45, 1); break;
-    case 'ring': ringOf(80, 1, 1, 0, 0); ringOf(46, 0.6, 0.6, 0, 1); ball(20, 0.22, 0); break;
-    case 'saturn': ball(95, 0.62, 0); ringOf(84, 1.2, 0.34, -0.35, 1); break;
-    case 'star': {
-      const n = g.points;
-      const at = (i) => {
-        const r = i % 2 ? 0.45 : 1;
-        const a = (i / (2 * n)) * TAU - Math.PI / 2;
-        return [Math.cos(a) * r, Math.sin(a) * r];
-      };
-      const per = Math.max(7, Math.round(70 / n));
-      for (let i = 0; i < 2 * n; i++) {
-        const [ax, ay] = at(i);
-        const [bx, by] = at(i + 1);
-        for (let k = 0; k < per; k++) add(ax + ((bx - ax) * k) / per, ay + ((by - ay) * k) / per, 0, 0.015);
-      }
-      ball(34, 0.25, 1);
-      break;
-    }
-    case 'willow': ball(120, 0.95, 0); ball(36, 0.4, 1); break;
-    case 'palm':
-      for (let i = 0; i < g.points + 3; i++) {
-        const a = (i / (g.points + 3)) * TAU - Math.PI / 2;
-        for (let k = 0; k < 14; k++) add(Math.cos(a) * (0.35 + k * 0.05), Math.sin(a) * (0.35 + k * 0.05), 0, 0.05);
-      }
-      ball(30, 0.25, 1);
-      break;
-    case 'spiral':
-      for (let arm = 0; arm < 3; arm++)
-        for (let k = 0; k < 48; k++) {
-          const a = (arm / 3) * TAU + k * 0.09;
-          add(Math.cos(a) * (0.12 + k * 0.019), Math.sin(a) * (0.12 + k * 0.019), arm === 1 ? 1 : 0, 0.02);
-        }
-      break;
-    case 'heart':
-      for (const [n, r, c] of [[96, 1, 0], [46, 0.55, 1]])
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * TAU;
-          const x = 16 * Math.sin(a) ** 3;
-          const y = 13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a);
-          add((x / 16) * r, (-y / 16) * r, c, 0.015);
-        }
-  }
-  // Line-drawn shapes get two trailing echoes so they read as burning, not dotted.
-  if (['ring', 'star', 'spiral', 'heart', 'saturn'].includes(SHAPES[g.shape])) {
-    for (const p of [...out]) {
-      const q = 0.86 + rnd() * 0.1;
-      const s = 0.7 + rnd() * 0.14;
-      out.push({ ...p, x: p.x * q, y: p.y * q, k: rnd() });
-      if (rnd() < 0.45) out.push({ ...p, x: p.x * s, y: p.y * s, k: rnd() });
-    }
-  }
-  return out;
-}
 
 /** Draw one burst at `t` seconds after it opens. */
 export function drawBurst(ctx, fw, t) {
-  const shape = SHAPES[fw.g.shape];
-  const life = LIFE[shape] ?? 2.9;
-  const heavy = shape === 'willow' || shape === 'palm';
+  const life = lifeOf(fw.g);
+  const heavy = isHeavy(fw.g);
   const fall = heavy ? 0.13 : 0.035;
   const spread = (s) => 1 - Math.exp(-2.9 * s);
   const tail = heavy ? 0.42 : 0.24;
@@ -153,8 +65,7 @@ export function drawBurst(ctx, fw, t) {
 }
 
 export function makeBurst(g, x, y, r) {
-  const rnd = seeded(g.shape * 7919 + g.outer * 131 + g.inner * 17 + g.points);
-  return { g, x, y, r, parts: particles(g, rnd) };
+  return { g, x, y, r, parts: particles(g) };
 }
 
 export class Sky {
@@ -209,8 +120,13 @@ export class Sky {
     return Math.round(this.h * (rest + (full - rest) * (this.still.matches ? this.goal : this.tilt)));
   }
 
-  setFull(on) {
-    this.goal = on ? 1 : 0;
+  refresh() {
+    if (this.still.matches) this.paint(0);
+  }
+
+  /** 'hero', 'maker' or 'sky' */
+  setView(mode) {
+    this.goal = mode === 'sky' ? 1 : 0;
     if (this.still.matches) this.paint(0);
   }
 
@@ -421,6 +337,23 @@ export class Sky {
       this.live = [...this.live.slice(-4), item];
       this.paint(0);
     } else this.live.push(item);
+  }
+
+  /** Paint one still frame of this firework into a portrait canvas for the keepsake. */
+  capture(g, w, h) {
+    const out = document.createElement('canvas');
+    out.width = w;
+    out.height = h;
+    const src = this.canvas;
+    const live = this.live;
+    this.clear();
+    this.paint(0);
+    const s = Math.max(w / src.width, h / src.height);
+    const c = out.getContext('2d');
+    c.drawImage(src, (w - src.width * s) / 2, h - src.height * s, src.width * s, src.height * s);
+    drawBurst(c, makeBurst(g, w / 2, h * 0.42, w * 0.34), 0.95);
+    this.live = live;
+    return out;
   }
 
   clear() {

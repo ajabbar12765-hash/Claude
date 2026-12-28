@@ -12,7 +12,7 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 createServer(async (req, res) => {
   const url = new URL(req.url, `http://localhost:${port}`);
   try {
-    if (/^\/api\/(sky|wish|inbox)$/.test(url.pathname)) {
+    if (/^\/api\/(sky|wish|inbox|replies)$/.test(url.pathname)) {
       const handler = (await import(`.${url.pathname}.js`))[req.method];
       const chunks = [];
       for await (const c of req) chunks.push(c);

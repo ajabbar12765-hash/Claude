@@ -1,12 +1,15 @@
-import { Sky } from './sky.js';
-import { genesFrom, describe } from './genes.js';
+import { COLOURS, SHAPES, describe, genesFrom } from './genes.js';
+import { drawBurst, makeBurst } from './sky.js';
 import { TEMPLATES } from './templates.js';
+import { keepsake } from './keepsake.js';
+import { shrink } from './photo.js';
+import { Sound } from './sound.js';
 
 const $ = (id) => document.getElementById(id);
-const sky = new Sky($('sky'));
-const form = $('form');
+const maker = $('maker');
 const message = $('message');
 const nameBox = $('name');
+const still = matchMedia('(prefers-reduced-motion: reduce)');
 const wide = () => innerWidth >= 900;
 const store = {
   get: (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } },
@@ -16,38 +19,87 @@ const store = {
 let midnight = Date.parse('2027-01-01T00:00:00+05:00');
 let drift = 0; // server clock minus this device's clock
 let isOpen = false;
+let sealed = 0;
 let wishes = [];
 const now = () => Date.now() + drift;
 
-/* ---------- Ready-made wishes ---------- */
+/* ---------- Scene, sound and views ---------- */
 
-const place = { heartfelt: 0, funny: 0, short: 0 };
+let scene = null;
+const sound = new Sound(store.get('muted') === true);
+
+function fire(g, options) {
+  scene?.launch(g, options);
+  if (!still.matches) sound.firework(g, options);
+}
+
+async function loadScene() {
+  let canvas = $('scene');
+  try {
+    const { City } = await import('./city.js');
+    scene = new City(canvas, now);
+    $('look').hidden = false;
+    canvas.addEventListener('pointermove', () => { if (canvas.classList.contains('held')) $('look').hidden = true; });
+  } catch (e) {
+    // No WebGL here, so use the drawn version of the skyline
+    console.warn('3D city unavailable', e);
+    const { Sky } = await import('./sky.js');
+    const fresh = canvas.cloneNode();
+    canvas.replaceWith(fresh);
+    canvas = fresh;
+    scene = new Sky(canvas);
+  }
+  if (scene.still.matches || !('onReady' in scene)) canvas.classList.add('on');
+  else scene.onReady = () => canvas.classList.add('on');
+  scene.setView(document.body.dataset.view === 'after' ? 'sky' : document.body.dataset.view);
+  showCount();
+}
+
+/** hero, maker, sky (nothing on screen but the city) or after (the result panel) */
+function show(view) {
+  document.body.dataset.view = view;
+  $('after').hidden = view !== 'after';
+  scene?.setView(view === 'after' ? 'sky' : view);
+}
+
+function paintMute() {
+  $('mute').setAttribute('aria-pressed', String(sound.muted));
+  $('mute').querySelector('span').textContent = sound.muted ? 'Sound off' : 'Sound on';
+}
+$('mute').addEventListener('click', () => {
+  sound.setMuted(!sound.muted);
+  store.set('muted', sound.muted);
+  paintMute();
+});
+paintMute();
+for (const type of ['pointerup', 'keydown']) addEventListener(type, () => sound.wake(), { passive: true });
+
+/* ---------- Step 1: words ---------- */
+
+const place = Object.fromEntries(Object.keys(TEMPLATES).map((k) => [k, 0]));
 let offered = '';
 let own = '';
-const mood = () => form.elements.mood.value;
+const mood = () => maker.elements.mood.value;
 
-function offer() {
-  const current = message.value.trim();
-  if (current && current !== offered) own = message.value;
-  offered = TEMPLATES[mood()][place[mood()]];
+function offer(step = 0) {
+  const list = TEMPLATES[mood()];
+  place[mood()] = (place[mood()] + step + list.length) % list.length;
+  if (message.value.trim() && message.value !== offered) own = message.value;
+  offered = list[place[mood()]];
   message.value = offered;
+  $('which').textContent = `${place[mood()] + 1} of ${list.length}`;
   $('restore').hidden = !own;
   clearError(message);
 }
-for (const radio of form.elements.mood) radio.addEventListener('change', offer);
-$('another').addEventListener('click', () => {
-  place[mood()] = (place[mood()] + 1) % TEMPLATES[mood()].length;
-  offer();
-});
+for (const radio of maker.elements.mood) radio.addEventListener('change', () => offer());
+$('prev').addEventListener('click', () => offer(-1));
+$('next').addEventListener('click', () => offer(1));
 $('restore').addEventListener('click', () => {
   message.value = own;
   own = '';
   $('restore').hidden = true;
   message.focus();
 });
-if (!message.value) offer();
-
-/* ---------- Form ---------- */
 
 const PROBLEMS = { message: 'Write a wish, or pick a ready-made one.', name: 'Add your name so Amaar knows who it is from.' };
 
@@ -67,34 +119,180 @@ for (const el of [message, nameBox]) {
   el.addEventListener('input', () => { touched = true; clearError(el); });
   el.addEventListener('blur', () => touched && check(el));
 }
+if (!message.value) offer();
 
-form.addEventListener('submit', async (event) => {
-  event.preventDefault();
+/* ---------- Step 2: extras ---------- */
+
+let photo = null;
+let photoJob = 0;
+
+function setPhoto(blob) {
+  if ($('photo-view').src) URL.revokeObjectURL($('photo-view').src);
+  photo = blob;
+  $('photo-view').hidden = $('photo-drop').hidden = !blob;
+  $('photo-pick').textContent = blob ? 'Choose another' : 'Choose a photo';
+  if (blob) $('photo-view').src = URL.createObjectURL(blob);
+  else $('photo-view').removeAttribute('src');
+}
+$('photo').addEventListener('change', async () => {
+  const file = $('photo').files[0];
+  if (!file) return;
+  const job = ++photoJob;
+  $('photo-error').textContent = '';
+  $('photo-pick').textContent = 'Preparing photo';
+  try {
+    const small = await shrink(file);
+    if (job === photoJob) setPhoto(small);
+  } catch {
+    if (job !== photoJob) return;
+    setPhoto(null);
+    $('photo-error').textContent = 'That photo could not be opened. Try a JPG or PNG.';
+  }
+  $('photo').value = '';
+});
+$('photo-drop').addEventListener('click', () => {
+  photoJob++;
+  setPhoto(null);
+  $('photo').focus();
+});
+
+/* ---------- Step 3: the firework ---------- */
+
+let design = {}; // only what the guest has changed
+const surprise = () => genesFrom(nameBox.value, message.value);
+const current = () => ({ ...surprise(), ...design });
+const title = (s) => s[0].toUpperCase() + s.slice(1);
+
+function choice(group, key, index, label, picture) {
+  const input = document.createElement('input');
+  Object.assign(input, { type: 'radio', name: key, id: `${key}-${index}`, value: index, className: 'visually-hidden' });
+  const tag = document.createElement('label');
+  tag.htmlFor = input.id;
+  tag.append(picture, label);
+  input.addEventListener('change', () => {
+    design[key] = index;
+    paintDesign();
+    preview();
+  });
+  group.append(input, tag);
+}
+SHAPES.forEach((s, i) => {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 104;
+  choice($('shapes'), 'shape', i, title(s), canvas);
+});
+for (const key of ['outer', 'inner']) {
+  COLOURS.forEach(([name, h], i) => {
+    const dot = document.createElement('i');
+    dot.style.background = `hsl(${h} 92% 62%)`;
+    const text = document.createElement('span');
+    text.className = 'visually-hidden';
+    text.textContent = title(name);
+    choice($(key), key, i, text, dot);
+  });
+}
+
+function paintDesign() {
+  const g = current();
+  $('about').textContent = Object.keys(design).length
+    ? `${describe(g)}.`
+    : `Your name and words made this one: ${describe(g).replace(/^A/, 'a')}. Keep it, or change anything.`;
+  $('surprise').hidden = !Object.keys(design).length;
+  for (const key of ['shape', 'outer', 'inner']) $(`${key}-${g[key]}`).checked = true;
+  $('shapes').querySelectorAll('canvas').forEach((canvas, i) => {
+    const c = canvas.getContext('2d');
+    c.clearRect(0, 0, 104, 104);
+    drawBurst(c, makeBurst({ ...g, shape: i, crackle: 0 }, 52, 50, SHAPES[i] === '2027' ? 32 : 38), 0.8);
+  });
+}
+$('surprise').addEventListener('click', () => {
+  design = {};
+  paintDesign();
+  preview();
+  $(`shape-${current().shape}`).focus();
+});
+
+let previewTimer = 0;
+function preview() {
+  clearTimeout(previewTimer);
+  previewTimer = setTimeout(() => {
+    if (document.body.dataset.view !== 'maker' || step !== 3) return;
+    if (still.matches) scene?.clear();
+    fire(current(), wide() ? { x: 0.67, y: 0.42, scale: 0.95 } : { x: 0.5, y: 0.52, scale: 0.42 });
+  }, 350);
+}
+
+/* ---------- Moving between steps ---------- */
+
+let step = 1;
+
+function goTo(n, focus = true) {
+  step = n;
+  for (const s of maker.querySelectorAll('[data-step]')) {
+    s.hidden = Number(s.dataset.step) !== n;
+    if (!s.hidden) $('step-title').textContent = s.dataset.title;
+  }
+  $('step-count').textContent = `${n} of 3`;
+  $('back').hidden = n === 1;
+  $('send').textContent = n === 3 ? 'Launch my wish' : 'Next';
   $('form-error').textContent = '';
+  maker.querySelector('.body').scrollTop = 0;
+  if (n === 3) {
+    paintDesign();
+    preview();
+  }
+  if (focus) $('step-title').focus({ preventScroll: true });
+}
+function openMaker() {
+  clearTimeout(pending);
+  scene?.clear();
+  show('maker');
+  goTo(1);
+}
+function toHero() {
+  clearTimeout(pending);
+  scene?.clear();
+  show('hero');
+  $('start').focus({ preventScroll: true });
+}
+$('start').addEventListener('click', openMaker);
+$('close').addEventListener('click', toHero);
+$('back').addEventListener('click', () => goTo(step - 1));
+maker.addEventListener('keydown', (e) => e.key === 'Escape' && toHero());
+
+maker.addEventListener('submit', async (event) => {
+  event.preventDefault();
   const bad = [message, nameBox].filter((el) => !check(el));
-  if (bad.length) return bad[0].focus();
+  if (bad.length) {
+    if (step !== 1) goTo(1, false);
+    return bad[0].focus();
+  }
+  if (step < 3) return goTo(step + 1);
 
   const button = $('send');
-  button.disabled = true;
+  if (button.disabled) return;
+  button.disabled = $('back').disabled = true;
   button.textContent = 'Lighting the fuse';
+  $('form-error').textContent = '';
+  const data = new FormData();
+  for (const id of ['name', 'message', 'prediction', 'song', 'website']) data.set(id, $(id).value);
+  data.set('design', JSON.stringify(design));
+  if (photo) data.set('photo', photo, 'photo.jpg');
   try {
-    const res = await fetch('/api/wish', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name: nameBox.value, message: message.value, website: $('website').value }),
-    });
+    const res = await fetch('/api/wish', { method: 'POST', body: data });
     const reply = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(reply.error || 'Your wish did not send. Please try again.');
-    store.set('mine', [...(store.get('mine') ?? []), reply.id]);
+    store.set('mine', [...mine(), { id: reply.id, token: reply.token }]);
     wishes.push({ id: reply.id, g: reply.g });
     sent(reply);
   } catch (e) {
-    $('form-error').textContent = e instanceof TypeError ? 'You seem to be offline. Your words are still here, so try again in a moment.' : e.message;
+    $('form-error').textContent = e instanceof TypeError ? 'You seem to be offline. Everything you wrote is still here, so try again in a moment.' : e.message;
   } finally {
-    button.disabled = false;
-    button.textContent = 'Launch my wish';
+    button.disabled = $('back').disabled = false;
+    button.textContent = step === 3 ? 'Launch my wish' : 'Next';
   }
 });
+const mine = () => (store.get('mine') ?? []).filter((m) => m?.id);
 
 /* ---------- The guest's own firework ---------- */
 
@@ -102,33 +300,61 @@ let pending = 0;
 const later = (fn, seconds) => { clearTimeout(pending); pending = setTimeout(fn, seconds * 1000); };
 
 function fly(g) {
-  sky.clear();
-  sky.setFull(true);
-  const mid = wide() ? 0.62 : 0.5;
-  const side = wide() ? 0.17 : 0.28;
-  sky.launch(g, { x: mid, y: 0.42, scale: 1.45, delay: 0.35 });
-  sky.launch(g, { x: mid - side, y: 0.6, scale: 0.55, delay: 1.7 });
-  sky.launch(g, { x: mid + side, y: 0.55, scale: 0.6, delay: 2 });
-  sky.launch(g, { x: mid + side * 0.35, y: 0.2, scale: 0.7, delay: 2.4 });
+  scene?.clear();
+  show('sky');
+  const side = wide() ? 0.24 : 0.27;
+  fire(g, { x: 0.5, y: 0.44, scale: 1.25, delay: 0.7 });
+  fire(g, { x: 0.5 - side, y: 0.6, scale: 0.55, delay: 2.1 });
+  fire(g, { x: 0.5 + side, y: 0.55, scale: 0.6, delay: 2.4 });
+  fire(g, { x: 0.5 + side * 1.1, y: 0.2, scale: 0.55, delay: 2.8 });
 }
 
 function sent({ g, count }) {
-  const title = isOpen ? 'Your wish is in the sky.' : 'That one was yours.';
   const local = new Intl.DateTimeFormat(undefined, { weekday: 'long', hour: 'numeric', minute: '2-digit' }).format(midnight);
   const abroad = new Date(midnight).getTimezoneOffset() !== -300;
-  const company = count === 1 ? 'your firework is the first one sealed for midnight in Karachi' : `your firework is sealed with ${count - 1} other${count === 2 ? '' : 's'} until midnight in Karachi`;
+  const company = count === 1 ? 'your lantern is the first one on the water' : `your lantern is on the water with ${count - 1} other${count === 2 ? '' : 's'}`;
   const text = isOpen
     ? `${describe(g)}. Amaar has your message.`
-    : `${describe(g)}. Amaar has your message, and ${company}${abroad ? ` (${local} where you are)` : ''}. Come back then to see them all fly together.`;
-  document.body.classList.add('flying');
-  $('after').hidden = true;
-  setCount(count);
+    : `${describe(g)}. Amaar has your message, and ${company}. Come back at midnight in Karachi${abroad ? ` (${local} where you are)` : ''} to see them all fly together.`;
+  sealed = count;
+  showCount();
   fly(g);
-  later(() => panel(title, text, [
-    ['Launch it again', () => { hidePanel(); fly(g); later(() => showPanel(), 4.6); }, true],
+  const result = () => panel('That one was yours.', text, [
+    ['Save a picture', (e) => savePicture(e.currentTarget, g), true],
+    ['Launch it again', () => { fly(g); later(result, still.matches ? 0.8 : 5); }],
     ['Share this page', share],
-    ['Send another wish', () => { nameBox.value = ''; own = ''; offered = message.value; $('another').click(); backToForm(); }],
-  ]), sky.still.matches ? 0.8 : 4.6);
+    ['Another wish', () => {
+      nameBox.value = $('prediction').value = $('song').value = own = '';
+      offered = message.value;
+      design = {};
+      setPhoto(null);
+      offer(1);
+      openMaker();
+    }],
+  ]);
+  later(result, still.matches ? 0.8 : 5);
+}
+
+async function savePicture(button, g) {
+  const label = button.textContent;
+  button.disabled = true;
+  button.textContent = 'Developing';
+  try {
+    const file = new File([await keepsake(scene, g)], 'my-firework-for-amaar.jpg', { type: 'image/jpeg' });
+    if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+      await navigator.share({ files: [file] });
+    } else {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(file);
+      a.download = file.name;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
+    }
+    button.textContent = label;
+  } catch (e) {
+    button.textContent = e.name === 'AbortError' ? label : 'Could not save';
+  }
+  button.disabled = false;
 }
 
 async function share(event) {
@@ -143,38 +369,43 @@ async function share(event) {
   }
 }
 
-/* ---------- Panel over the sky ---------- */
-
-function showPanel() {
-  $('after').hidden = false;
-  document.body.classList.add('has-after');
-  $('after').focus({ preventScroll: true });
-}
-function hidePanel() {
-  $('after').hidden = true;
-  document.body.classList.remove('has-after');
-}
-function panel(title, text, actions) {
-  $('after-title').textContent = title;
+function panel(heading, text, actions) {
+  $('after-title').textContent = heading;
   $('after-text').textContent = text;
   $('after-actions').replaceChildren(...actions.map(([label, onClick, main]) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.textContent = label;
-    if (main) b.className = 'main';
+    b.className = main ? 'main' : 'quiet';
     b.addEventListener('click', onClick);
     return b;
   }));
-  showPanel();
+  show('after');
+  $('after').focus({ preventScroll: true });
 }
-function backToForm() {
-  clearTimeout(pending);
-  hidePanel();
-  sky.clear();
-  sky.setFull(false);
-  document.body.classList.remove('flying');
-  scrollTo(0, 0);
+
+/* ---------- Replies from Amaar ---------- */
+
+async function checkReplies() {
+  const tokens = mine().map((m) => m.token).filter(Boolean);
+  if (!tokens.length) return;
+  try {
+    const res = await fetch('/api/replies', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ tokens: tokens.slice(-50) }) });
+    const { replies = [] } = res.ok ? await res.json() : {};
+    $('replied').hidden = !replies.length;
+    $('reply-list').replaceChildren(...replies.reverse().map((r) => {
+      const box = document.createElement('div');
+      box.className = 'exchange';
+      const quote = document.createElement('blockquote');
+      quote.textContent = `You wrote: ${r.message}`;
+      const answer = document.createElement('p');
+      answer.textContent = r.reply;
+      box.append(quote, answer);
+      return box;
+    }));
+  } catch { /* offline: try again next visit */ }
 }
+$('replied').addEventListener('click', () => $('reply').showModal());
 
 /* ---------- The midnight show ---------- */
 
@@ -190,65 +421,73 @@ function endShow(done) {
 
 function playShow(list, done, { takeOver = true } = {}) {
   clearTimeout(pending);
-  hidePanel();
-  const mine = new Set(store.get('mine') ?? []);
+  const own = new Set(mine().map((m) => m.id));
   const demo = ['Karachi', 'Clifton', 'Saddar', 'Keamari', 'Lyari', 'Malir', 'Korangi', 'Nazimabad'].map((w, i) => ({ id: -i, g: genesFrom(w, `${w} ${i} wishes you a good year!`) }));
   const reel = list.length ? [...list] : demo;
   // Everyone flies once, then the last dozen return as a finale.
   const gap = Math.max(0.2, Math.min(1.1, 75 / reel.length));
+  scene?.clear();
   if (takeOver) {
-    document.body.classList.add('flying');
-    sky.setFull(true);
+    show('sky');
     $('skip').hidden = false;
     $('skip').onclick = () => endShow(done);
   }
-  sky.clear();
-  const left = wide() ? (takeOver ? 0.12 : 0.55) : 0.15;
-  const right = wide() ? 0.9 : 0.85;
-  const spot = (i) => ({ x: left + ((i * 0.618 + 0.4) % 1) * (right - left), y: 0.2 + ((i * 0.382 + 0.3) % 1) * 0.38 });
+  const left = wide() ? (takeOver ? 0.12 : 0.45) : 0.18;
+  const right = wide() ? 0.88 : 0.82;
+  const size = takeOver || wide() ? 1 : 0.45;
+  const spot = (i) => ({ x: left + ((i * 0.618 + 0.4) % 1) * (right - left), y: 0.22 + ((i * 0.382 + 0.3) % 1) * 0.4 });
   reel.forEach(({ id, g }, i) => {
     showTimers.push(setTimeout(() => {
-      const isMine = mine.has(id);
-      sky.launch(g, { ...spot(i), scale: isMine ? 1.25 : 0.85 });
-      if (isMine) {
+      const yours = own.has(id);
+      fire(g, { ...spot(i), scale: (yours ? 1.25 : 0.85) * size });
+      if (yours) {
         $('caption').textContent = 'This one is yours';
         showTimers.push(setTimeout(() => { $('caption').textContent = ''; }, 4000));
       }
-    }, 600 + i * gap * 1000));
+    }, 900 + i * gap * 1000));
   });
-  const end = 600 + reel.length * gap * 1000 + 900;
+  const end = 900 + reel.length * gap * 1000 + 900;
+  // The year itself, then everything at once
+  showTimers.push(setTimeout(() => fire({ shape: SHAPES.indexOf('2027'), outer: 3, inner: 2, points: 8, size: 3, crackle: 1 }, { x: takeOver ? 0.5 : (left + right) / 2, y: 0.36, scale: 1.3 * size }), end));
   for (let i = 0; i < 12; i++) {
-    showTimers.push(setTimeout(() => sky.launch(reel[(reel.length * 3 - 1 - i) % reel.length].g, { ...spot(i + 3), scale: 1 }), end + i * 130));
+    showTimers.push(setTimeout(() => fire(reel[(reel.length * 3 - 1 - i) % reel.length].g, { ...spot(i + 3), scale: size }), end + 1500 + i * 130));
   }
-  showTimers.push(setTimeout(() => endShow(done), end + 7000));
+  showTimers.push(setTimeout(() => endShow(done), end + 8500));
 }
 
 function afterShow() {
-  if (!document.body.classList.contains('flying')) return;
+  if (document.body.dataset.view !== 'sky') return;
   const n = wishes.length;
   panel('Happy New Year from Amaar.', n ? `${n === 1 ? 'One wish' : `${n} wishes`} just lit up Karachi. There is still room for yours.` : 'The sky is still open. Send the first wish.', [
-    ['Send a wish', backToForm, true],
+    ['Send a wish', openMaker, true],
     ['Watch again', () => playShow(wishes, afterShow)],
+    ['Look around', toHero],
   ]);
 }
 
-function openSky(firstLoad) {
+function openSky() {
   isOpen = true;
-  sky.fuses = 0;
-  $('title').textContent = 'Happy New Year from Amaar Jabbar';
+  const [first, second] = $('title').children;
+  first.textContent = 'Happy New Year';
+  second.textContent = 'from Amaar Jabbar';
   document.title = 'Happy New Year from Amaar Jabbar';
   $('clock').textContent = '2027 is here.';
   $('clock-note').textContent = 'Late wishes still fly.';
-  const busy = !firstLoad && form.contains(document.activeElement) && document.activeElement !== $('send');
-  playShow(wishes, afterShow, { takeOver: !busy });
+  showCount();
+  playShow(wishes, afterShow, { takeOver: document.body.dataset.view !== 'maker' });
 }
 
 /* ---------- Clock and live count ---------- */
 
-function setCount(n) {
-  $('count').textContent = n ? `${n} ${n === 1 ? 'firework' : 'fireworks'} ${isOpen ? 'so far' : 'sealed for midnight'}.` : '';
-  sky.fuses = isOpen ? 0 : n;
-  if (sky.still.matches) sky.paint(0);
+function showCount() {
+  $('count').textContent = !sealed
+    ? 'Your wish goes up as a firework over the city.'
+    : isOpen
+      ? `${sealed} ${sealed === 1 ? 'wish has' : 'wishes have'} flown so far.`
+      : `${sealed} ${sealed === 1 ? 'lantern' : 'lanterns'} on the water, one for every wish so far.`;
+  if (!scene) return;
+  scene.fuses = isOpen ? 0 : sealed;
+  scene.refresh();
 }
 
 async function refresh() {
@@ -258,18 +497,20 @@ async function refresh() {
     const data = await res.json();
     midnight = data.midnight;
     if (data.open) wishes = data.sky;
-    const age = Number(res.headers.get('age') ?? 0) * 1000;
     const server = Date.parse(res.headers.get('date') ?? '');
-    if (server && Math.abs(server + age - Date.now()) > 90_000) drift = server - Date.now();
-    setCount(Math.max(data.count, 0));
+    if (server && Math.abs(server - Date.now()) > 90_000) drift = server - Date.now();
+    sealed = Math.max(data.count, 0);
+    showCount();
     return data;
   } catch {
     return null;
   }
 }
 
+const karachi = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', hour: 'numeric', minute: '2-digit', hour12: true });
 let opening = false;
 async function tick() {
+  $('local').textContent = `${karachi.format(now())} in Karachi`;
   if (isOpen) return;
   const left = Math.max(0, midnight - now());
   if (left > 0) {
@@ -287,7 +528,7 @@ async function tick() {
     if (i) await new Promise((r) => setTimeout(r, 1500));
     data = await refresh();
   }
-  if (data?.open) openSky(false);
+  if (data?.open) openSky();
   else opening = false;
 }
 
@@ -299,27 +540,36 @@ try {
   sessionStorage.removeItem('rehearsal');
 } catch { /* storage blocked */ }
 
+tick();
+setInterval(tick, 1000);
+
 if (rehearsal) {
+  opening = true; // keep the real countdown out of the rehearsal
+  show('sky');
   const again = () => panel('That was the rehearsal.', 'This is what everyone sees at midnight. Only you can run it early.', [
     ['Back to your wishes', () => { location.href = '/inbox'; }, true],
     ['Watch again', () => playShow(rehearsal, again)],
   ]);
-  playShow(rehearsal, again);
+  loadScene().then(() => playShow(rehearsal, again));
 } else {
-  refresh().then((data) => {
-    if (data?.open) return openSky(true);
-    tick();
-    setInterval(tick, 1000);
-    setInterval(() => !document.hidden && !isOpen && refresh(), 60_000);
-    // A small one far off, so the sky is alive before anyone types
-    const distant = () => {
-      if (!document.hidden && !isOpen && !document.body.classList.contains('flying') && !sky.still.matches) {
-        const n = Math.floor(Math.random() * 9999);
-        const g = { shape: n % 7, outer: n % 12, inner: (n + 4) % 12, points: 7, size: 0, crackle: 0 };
-        sky.launch(g, { x: wide() ? 0.62 + Math.random() * 0.3 : 0.45 + Math.random() * 0.15, y: wide() ? 0.3 + Math.random() * 0.25 : 0.68, scale: wide() ? 0.6 : 0.3 });
-      }
-      setTimeout(distant, 6000 + Math.random() * 5000);
-    };
-    setTimeout(distant, 700);
+  const loading = loadScene();
+  checkReplies();
+  refresh().then(async (data) => {
+    if (data?.open && !isOpen) {
+      opening = true;
+      await loading;
+      openSky();
+    }
   });
+  setInterval(() => !document.hidden && !isOpen && refresh(), 60_000);
+  // After dark, a small one goes off now and then so the city is never still
+  const distant = () => {
+    if (scene?.isNight && !document.hidden && !isOpen && document.body.dataset.view === 'hero' && !still.matches) {
+      const n = Math.floor(Math.random() * 9999);
+      const g = { shape: n % 7, outer: n % 12, inner: (n + 4) % 12, points: 7, size: 0, crackle: 0 };
+      fire(g, { x: Math.random() < 0.5 ? 0.12 + Math.random() * 0.12 : 0.8 + Math.random() * 0.1, y: 0.62 + Math.random() * 0.14, scale: wide() ? 0.36 : 0.3 });
+    }
+    setTimeout(distant, 7000 + Math.random() * 6000);
+  };
+  setTimeout(distant, 6000);
 }

@@ -1,9 +1,10 @@
 // Turns a sender's name and words into firework "genes". Shared by the page and the API,
 // so the firework a guest launches is exactly the one that flies at midnight.
+// Saved wishes store indexes into SHAPES and COLOURS: only ever add to the end of these lists.
 
-export const SHAPES = ['peony', 'ring', 'star', 'willow', 'palm', 'saturn', 'spiral', 'heart'];
+export const SHAPES = ['peony', 'ring', 'star', 'willow', 'palm', 'saturn', 'spiral', 'heart', 'crescent', '2027'];
 
-const COLOURS = [
+export const COLOURS = [
   ['ruby', 350], ['coral', 14], ['amber', 34], ['gold', 46], ['lime', 88], ['emerald', 148],
   ['turquoise', 174], ['ice blue', 196], ['sapphire', 218], ['violet', 262], ['orchid', 292], ['rose', 328],
 ];
@@ -31,6 +32,17 @@ export function genesFrom(name, message) {
     points: 5 + (words % 5),
     size: Math.min(3, Math.floor(message.length / 45)),
     crackle: message.includes('!') ? 1 : 0,
+  };
+}
+
+/** Apply a guest's own choices. Anything missing or out of range keeps the surprise. */
+export function withDesign(g, design) {
+  const pick = (v, max, fallback) => (Number.isInteger(v) && v >= 0 && v < max ? v : fallback);
+  return {
+    ...g,
+    shape: pick(design?.shape, SHAPES.length, g.shape),
+    outer: pick(design?.outer, COLOURS.length, g.outer),
+    inner: pick(design?.inner, COLOURS.length, g.inner),
   };
 }
 

@@ -16,50 +16,108 @@
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
-<link rel="preload" href="/fonts/bodoni-moda-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/style.css">
+<link rel="preload" href="/fonts/bodoni-moda-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script type="module" src="/app.js"></script>
 </head>
-<body>
-<canvas id="sky" aria-hidden="true"></canvas>
+<body data-view="hero">
+<canvas id="scene" aria-hidden="true"></canvas>
 
-<main id="page">
-  <header>
-    <h1 id="title">Wish Amaar Jabbar an early New Year</h1>
+<div class="bar">
+  <p id="local"></p>
+  <button type="button" id="mute" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500v5h3.500L12 18.500v-13L7.5 9.500z"/><path class="waves" d="M15 9a4.2 4.2 0 0 1 0 6M17.5 6.500a7.8 7.8 0 0 1 0 11"/><path class="cross" d="m15.5 9.5 5 5m0-5-5 5"/></svg><span>Sound on</span></button>
+</div>
+
+<main id="hero">
+  <div class="top">
+    <h1 id="title"><span>Wish Amaar Jabbar</span> <span>an early New Year</span></h1>
     <p class="clock"><span id="clock" role="timer">&nbsp;</span> <span id="clock-note">until midnight in Karachi</span></p>
+  </div>
+  <div class="dock">
+    <button type="button" id="replied" class="quiet" hidden>Amaar wrote back to you</button>
+    <button type="button" id="start" class="main">Make a wish</button>
+    <p id="count">Your wish goes up as a firework over the city.</p>
+    <p id="look" hidden>Drag the city to look around.</p>
+  </div>
+</main>
+
+<form id="maker" class="panel" action="/api/wish" method="POST" enctype="multipart/form-data" aria-labelledby="step-title" novalidate>
+  <header>
+    <p id="step-count">1 of 3</p>
+    <button type="button" id="close" aria-label="Close and look at the city"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    <h2 id="step-title" tabindex="-1">Write your wish</h2>
   </header>
 
-  <form id="form" action="/api/wish" method="POST" aria-labelledby="title" novalidate>
-    <p class="how">Press launch and your firework goes up. Your name picks its colour, your words pick its shape.</p>
+  <div class="body">
+    <section data-step="1" data-title="Write your wish">
+      <fieldset class="moods">
+        <legend class="visually-hidden">Style of ready-made wish</legend>
+        <input type="radio" name="mood" id="m1" value="heartfelt" class="visually-hidden" checked><label for="m1">Heartfelt</label>
+        <input type="radio" name="mood" id="m2" value="funny" class="visually-hidden"><label for="m2">Funny</label>
+        <input type="radio" name="mood" id="m3" value="short" class="visually-hidden"><label for="m3">Short</label>
+        <input type="radio" name="mood" id="m4" value="poetic" class="visually-hidden"><label for="m4">Poetic</label>
+        <input type="radio" name="mood" id="m5" value="roast" class="visually-hidden"><label for="m5">Roast</label>
+      </fieldset>
+      <div class="field">
+        <div class="label-row">
+          <label for="message">Your wish</label>
+          <div class="flip">
+            <button type="button" id="prev" aria-label="Previous ready-made wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
+            <span id="which" aria-live="polite">1 of 8</span>
+            <button type="button" id="next" aria-label="Next ready-made wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
+          </div>
+        </div>
+        <textarea id="message" name="message" rows="4" maxlength="400" required aria-describedby="message-hint message-error"></textarea>
+        <p class="hint" id="message-hint">Change it however you like. <button type="button" id="restore" class="link" hidden>Bring back what I wrote</button></p>
+        <p class="error" id="message-error" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label for="name">Your name</label>
+        <input type="text" id="name" name="name" maxlength="40" autocomplete="name" enterkeyhint="next" required aria-describedby="name-error">
+        <p class="error" id="name-error" aria-live="polite"></p>
+      </div>
+    </section>
 
-    <fieldset class="moods">
-      <legend class="visually-hidden">Pick a ready-made wish</legend>
-      <input type="radio" name="mood" id="m1" value="heartfelt" class="visually-hidden" checked><label for="m1">Heartfelt</label>
-      <input type="radio" name="mood" id="m2" value="funny" class="visually-hidden"><label for="m2">Funny</label>
-      <input type="radio" name="mood" id="m3" value="short" class="visually-hidden"><label for="m3">Short</label>
-      <button type="button" id="another">Try another</button>
-    </fieldset>
+    <section data-step="2" data-title="Add something extra" hidden>
+      <p class="hint lead">All optional. Only Amaar will see these.</p>
+      <div class="field">
+        <span class="label" id="photo-label">A photo</span>
+        <div class="photo">
+          <img id="photo-view" alt="The photo you chose" hidden>
+          <input type="file" id="photo" accept="image/*" class="visually-hidden" aria-describedby="photo-error">
+          <label for="photo" class="quiet button" id="photo-pick">Choose a photo</label>
+          <button type="button" id="photo-drop" class="link" hidden>Remove</button>
+        </div>
+        <p class="error" id="photo-error" aria-live="polite"></p>
+      </div>
+      <div class="field">
+        <label for="prediction">A prediction or dare for Amaar's 2027</label>
+        <textarea id="prediction" name="prediction" rows="2" maxlength="240" aria-describedby="prediction-hint"></textarea>
+        <p class="hint" id="prediction-hint">Locked, even for Amaar, until 1 July 2027.</p>
+      </div>
+      <div class="field">
+        <label for="song">A song for Amaar's year</label>
+        <input type="text" id="song" name="song" maxlength="200" autocomplete="off" enterkeyhint="next" aria-describedby="song-hint">
+        <p class="hint" id="song-hint">Title and artist, or paste a link.</p>
+      </div>
+    </section>
 
-    <div class="field">
-      <label for="message">Your wish <span class="soft">(edit it or write your own)</span></label>
-      <textarea id="message" name="message" rows="4" maxlength="400" required aria-describedby="message-error"></textarea>
-      <button type="button" id="restore" hidden>Bring back what I wrote</button>
-      <p class="error" id="message-error" aria-live="polite"></p>
-    </div>
-
-    <div class="field">
-      <label for="name">Your name</label>
-      <input type="text" id="name" name="name" maxlength="40" autocomplete="name" enterkeyhint="send" required aria-describedby="name-error">
-      <p class="error" id="name-error" aria-live="polite"></p>
-    </div>
-
+    <section data-step="3" data-title="Shape your firework" hidden>
+      <p class="hint lead" id="about"></p>
+      <fieldset class="shapes" id="shapes"><legend>Shape</legend></fieldset>
+      <fieldset class="colours" id="outer"><legend>Main colour</legend></fieldset>
+      <fieldset class="colours" id="inner"><legend>Sparks</legend></fieldset>
+      <button type="button" id="surprise" class="link" hidden>Go back to my surprise firework</button>
+    </section>
     <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+  </div>
 
-    <button type="submit" id="send">Launch my wish</button>
+  <footer>
     <p class="error" id="form-error" role="alert"></p>
-    <p class="fine"><span id="count"></span> Only Amaar can read your name and message.</p>
-  </form>
-</main>
+    <button type="button" id="back" class="quiet" hidden>Back</button>
+    <button type="submit" id="send" class="main">Next</button>
+  </footer>
+</form>
 
 <section id="after" tabindex="-1" aria-labelledby="after-title" hidden>
   <h2 id="after-title"></h2>
@@ -67,8 +125,14 @@
   <div class="actions" id="after-actions"></div>
 </section>
 
+<dialog id="reply" aria-labelledby="reply-title" closedby="any">
+  <h2 id="reply-title">Amaar wrote back</h2>
+  <div id="reply-list"></div>
+  <form method="dialog"><button class="main">Close</button></form>
+</dialog>
+
 <p id="caption" aria-live="polite"></p>
-<button type="button" id="skip" hidden>Skip the show</button>
+<button type="button" id="skip" class="quiet" hidden>Skip the show</button>
 <noscript><p class="noscript">This page needs JavaScript to launch your firework.</p></noscript>
 </body>
 </html>
