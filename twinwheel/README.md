@@ -12,13 +12,17 @@ A quiz for grade 7: 12 questions, then a slow reveal of the grade's answers, you
 ```
 npm install
 npm run build
-npm start        # http://localhost:4173, class code TEST, answers saved in data.json
+npm start        # http://localhost:4173, grade code TEST, answers saved in data.json
 npm test
 ```
 
-## Class code
+## Grade code
 
-Set `CLASS_CODE` in Vercel under Settings, Environment Variables, then redeploy. Capitals, spaces and dashes don't matter. With no code set, nobody can join.
+Set `GRADE_CODE` in Vercel under Settings, Environment Variables, then redeploy. Capitals, spaces and dashes don't matter. With no code set, nobody can join.
+
+## Classes
+
+The list is in `lib/classes.js`. Every fact shows your class next to the grade, and you get a second twin from your own class.
 
 ## Where things are
 
@@ -27,4 +31,4 @@ Set `CLASS_CODE` in Vercel under Settings, Environment Variables, then redeploy.
 - `lib/store.js`: saves answers in one private Vercel Blob file, `grade7-v1.json`. To reset the quiz or remove someone, delete or edit that file in Vercel under Storage.
 - `src/scenes/`: the Remotion animations
 
-Only a first name, one initial and the answers are stored. Each person sees nobody's answers but their twin's, and can delete their own.
+Only a first name, one initial, the class and the answers are stored. Each person sees nobody's answers but their twins', and can delete their own.

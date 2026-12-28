@@ -7,7 +7,7 @@ import { cleanName } from '../lib/names.js';
 
 const base = QUESTIONS.map(() => 0);
 const differ = (n, by = 1) => base.map((v, i) => (i < n ? by : v));
-const P = (id, answers) => ({ id, key: `k${id}`, name: `${id} X.`, answers });
+const P = (id, answers, room = '7K') => ({ room, id, key: `k${id}`, name: `${id} X.`, answers });
 const me = P('me', base);
 
 test('every trait fits on the wheel', () => {
@@ -43,7 +43,13 @@ test('answers and names are checked', () => {
   assert.equal(cleanName(' maya ', 'r').name, 'Maya R.'); assert.equal(cleanName('José', 'é').name, 'José É.');
   for (const [f, l] of [['', 'r'], ['Maya', 'Robinson'], ['<b>', 'r'], ['Maya', '1'], ['a'.repeat(30), 'b']]) assert.ok(cleanName(f, l).error);
 });
-test('class code', () => {
+test('grade code', () => {
   assert.ok(codeIsRight(' spin-12 ', 'SPIN12')); assert.ok(!codeIsRight('SPIN13', 'SPIN12')); assert.ok(!codeIsRight(undefined, 'SPIN12'));
   assert.ok(!codeIsRight('', '')); assert.ok(!codeIsRight('', undefined));
+});
+test('class results only use your class', () => {
+  const r = resultsFor(me, [me, P('far', differ(1), '7G'), P('near', differ(4)), P('nah', differ(7))]);
+  assert.equal(r.twin.id, 'far'); assert.equal(r.room.twin.id, 'near'); assert.equal(r.room.count, 3);
+  assert.ok(r.room.counts.every((c) => c.reduce((a, b) => a + b) === 3));
+  assert.equal(resultsFor(me, [me, P('far', differ(1), '7G')]).room.twin, null);
 });

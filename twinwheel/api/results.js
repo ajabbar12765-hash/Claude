@@ -16,7 +16,7 @@ export async function GET(req) {
     if (!mine(people)) people = await store.read({ fresh: true });
     const me = mine(people);
     if (!me) return json({ error: 'not-found' }, 404);
-    return json(resultsFor(me, people, q.get('twin')));
+    return json(resultsFor(me, people, q.get('twin'), q.get('classTwin')));
   } catch (e) {
     console.error(e);
     return json({ error: 'Could not load results.' }, 503);

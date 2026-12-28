@@ -3,7 +3,7 @@ import http from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 process.env.TWINWHEEL_FILE ||= './data.json';
-process.env.CLASS_CODE ||= 'TEST';
+process.env.GRADE_CODE ||= 'TEST';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 const port = process.env.PORT || 4173;
 http.createServer(async (req, res) => {

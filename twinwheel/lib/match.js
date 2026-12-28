@@ -41,7 +41,10 @@ export function uniqueness(me, counts, total) {
   return me.answers.reduce((s, a, i) => s + (others - (counts[i][a] - 1)) / others, 0) / me.answers.length * 100;
 }
 
-export function resultsFor(me, people, currentId) {
+const showTwin = (t) => t && { id: t.person.id, name: t.person.name, room: t.person.room, answers: t.person.answers, common: t.common, ties: t.ties };
+
+export function resultsFor(me, people, currentId, currentClassId) {
+  const classmates = people.filter((p) => p.room === me.room);
   const counts = countAnswers(people), total = people.length;
   const mine = uniqueness(me, counts, total);
   const twin = findTwin(me, people, currentId);
@@ -50,12 +53,13 @@ export function resultsFor(me, people, currentId) {
     const lower = people.filter((p) => p.id !== me.id && uniqueness(p, counts, total) < mine - 1e-9).length;
     unique = { score: Math.round(mine), moreThan: Math.floor((lower / (total - 1)) * 100) };
   }
-  // Only the twin's name and answers ever leave the server.
+  // Only the two twins' names, classes and answers ever leave the server.
   return {
     count: total,
-    me: { id: me.id, name: me.name, answers: me.answers },
+    me: { id: me.id, name: me.name, room: me.room, answers: me.answers },
     counts,
     unique,
-    twin: twin && { id: twin.person.id, name: twin.person.name, answers: twin.person.answers, common: twin.common, ties: twin.ties },
+    twin: showTwin(twin),
+    room: { name: me.room, count: classmates.length, counts: countAnswers(classmates), twin: showTwin(findTwin(me, classmates, currentClassId)) },
   };
 }

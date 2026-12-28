@@ -13,11 +13,12 @@ export default function Reveal({ data, onTwin, onDone }) {
   // Numbers stay as they were when the show started, so nothing jumps mid-reveal.
   const d = useRef(data).current;
   const scenes = useMemo(() => {
-    const list = [];
+    const list = [], both = !!d.twin && d.twin.id === d.room.twin?.id;
     if (d.unique) {
-      QUESTIONS.forEach((_, i) => list.push({ kind: 'fact', scene: Fact, frames: FACT_FRAMES, bg: FACT_BG[i], props: { index: i, counts: d.counts[i], answers: d.me.answers }, next: i === 11 ? 'My uniqueness score' : 'Next fact' }));
+      QUESTIONS.forEach((_, i) => list.push({ kind: 'fact', scene: Fact, frames: FACT_FRAMES, bg: FACT_BG[i], props: { index: i, counts: d.counts[i], room: d.room, answers: d.me.answers }, next: i === 11 ? 'My uniqueness score' : 'Next fact' }));
       list.push({ kind: 'unique', scene: Unique, frames: UNIQUE_FRAMES, bg: 'var(--blue)', props: d.unique, next: 'Find my twin' });
-      list.push({ kind: 'twin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--yellow)', props: { me: d.me, twin: d.twin, count: d.count }, next: 'Show my wheel' });
+      list.push({ kind: 'twin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--yellow)', props: { me: d.me, twin: d.twin, count: d.count, both }, next: d.room.twin && !both ? 'Find my class twin' : 'Show my wheel' });
+      if (d.room.twin && !both) list.push({ kind: 'classTwin', scene: Twin, frames: TWIN_FRAMES, bg: 'var(--sky)', props: { me: d.me, twin: d.room.twin, count: d.room.count, room: d.room.name }, next: 'Show my wheel' });
     }
     list.push({ kind: 'traits', scene: Traits, frames: TRAITS_FRAMES, bg: 'var(--pink)', props: { me: d.me }, next: 'See everything' });
     return list.map((s, i) => ({ ...s, props: { ...s.props, from: i ? list[i - 1].bg : 'var(--ink)', to: s.bg } }));
@@ -25,7 +26,7 @@ export default function Reveal({ data, onTwin, onDone }) {
 
   const [n, setN] = useState(0), [ready, setReady] = useState(false), btn = useRef(null);
   const s = scenes[n], go = (k) => { setReady(false); setN(k); };
-  useEffect(() => { if (ready) { btn.current?.focus({ preventScroll: true }); if (s.kind === 'twin') onTwin(d.twin); } }, [ready]); // eslint-disable-line
+  useEffect(() => { if (ready) { btn.current?.focus({ preventScroll: true }); if (s.kind === 'twin') onTwin('twin', d.twin); if (s.kind === 'classTwin' || s.props.both) onTwin('classTwin', d.room.twin); } }, [ready]); // eslint-disable-line
 
   return (
     <main className="reveal" data-dark={s.kind === 'unique' || undefined}>

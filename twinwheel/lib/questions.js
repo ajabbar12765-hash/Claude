@@ -26,7 +26,7 @@ export const QUESTIONS = [
       { label: 'Time travel', trait: 'Time traveller' },
       { label: 'Reading minds', trait: 'Mind reader' },
     ] },
-  { id: 'subject', group: 'School', type: 'choice', ask: 'Which class goes by the fastest?',
+  { id: 'subject', group: 'School', type: 'choice', ask: 'Which subject goes by the fastest?',
     options: [
       { label: 'Maths or science', trait: 'Maths & science' },
       { label: 'English, languages or history', trait: 'Words & history' },

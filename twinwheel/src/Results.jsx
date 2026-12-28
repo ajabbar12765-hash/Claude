@@ -30,17 +30,37 @@ function Remove({ onLeave }) {
   );
 }
 
+function TwinCard({ me, twin, title, note }) {
+  const same = QUESTIONS.map((_, i) => i).filter((i) => twin.answers[i] === me.answers[i]);
+  return <>
+    <div className="pair"><Wheel answers={me.answers} size="100%" /><Wheel answers={twin.answers} size="100%" /></div>
+    <div>
+      <h2 className="big">{title}</h2>
+      <p className="lede">{twin.common} of {QUESTIONS.length} answers the same. {note}</p>
+      {same.length > 0 && <ul className="same">{same.map((i) => <li key={i}><Swatch option={me.answers[i]} size={24} />{traitOf(i, me.answers[i])}</li>)}</ul>}
+      <p className="small">A better match can take over anytime.</p>
+    </div>
+  </>;
+}
+
+function classRow(q, room, i) {
+  const c = room.counts[i], top = c.indexOf(Math.max(...c));
+  if (room.count < 2) return 'Just you so far';
+  const ties = c.filter((n) => n === c[top]).length;
+  if (q.type === 'scale') return `${average(c).toFixed(1)} out of 5 on average`;
+  return ties > 1 ? `Tie between ${ties} answers` : <><Swatch option={top} size={22} />{q.options[top].label}</>;
+}
+
 export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson, onLeave }) {
-  const { me, twin, unique, counts, count } = data;
+  const { me, twin, unique, counts, count, room } = data, both = !!twin && twin.id === room.twin?.id;
   const spin = useMemo(() => ({ answers: me.answers }), [me.id]); // eslint-disable-line
-  if (swap) return <SwapShow key={swap.twin.id} me={me} swap={swap} onDone={onSwapDone} />;
-  const same = QUESTIONS.map((_, i) => i).filter((i) => twin && twin.answers[i] === me.answers[i]);
+  if (swap) return <SwapShow key={swap.slot + swap.twin.id} me={me} swap={swap} onDone={onSwapDone} />;
 
   return (
     <main className="results">
       <section className="r-traits">
         <div className="r-traits-copy">
-          <p className="who">{me.name}</p>
+          <p className="who">{me.name}, {me.room}</p>
           <h1 className="mega">{nickname(me.answers)}</h1>
           <dl className="traits">
             {GROUPS.map((g) => (
@@ -53,17 +73,17 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
 
       <section className="r-twin">
         {twin ? <>
-          <div className="pair"><Wheel answers={me.answers} size="100%" /><Wheel answers={twin.answers} size="100%" /></div>
-          <div>
-            <h2 className="big">Your twin is {twin.name}</h2>
-            <p className="lede">{twin.common} of {QUESTIONS.length} answers the same.</p>
-            {same.length > 0 && <ul className="same">{same.map((i) => <li key={i}><Swatch option={me.answers[i]} size={24} />{traitOf(i, me.answers[i])}</li>)}</ul>}
-            <p className="small">Leave this page open. If someone joins who matches you better, your twin changes here.</p>
-          </div>
+          <TwinCard me={me} twin={twin} title={`Your twin is ${twin.name}`} note={both ? `They’re in ${twin.room} with you, so they’re your class twin too.` : `They’re in ${twin.room}.`} />
         </> : (
           <div><h2 className="big">You’re the first one here</h2><p className="lede">Send the link to your grade. Your twin shows up on this page as soon as someone else finishes.</p></div>
         )}
       </section>
+
+      {twin && !both && <section className="r-twin r-class">
+        {room.twin
+          ? <TwinCard me={me} twin={room.twin} title={`Your ${room.name} twin is ${room.twin.name}`} note="The best match in your class." />
+          : <div><h2 className="big">You’re the first from {room.name}</h2><p className="lede">Your class twin shows up here as soon as another classmate finishes.</p></div>}
+      </section>}
 
       {unique && <section className="r-unique">
         <p className="score">{unique.score}</p>
@@ -74,8 +94,8 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
       </section>}
 
       {unique && <section className="r-facts">
-        <h2 className="big">You and the grade</h2>
-        <p className="lede">{count} people have answered so far.</p>
+        <h2 className="big">You, {room.name} and the grade</h2>
+        <p className="lede">{count} people have answered so far, {room.count} from {room.name}.</p>
         <ol>
           {QUESTIONS.map((q, i) => {
             const c = counts[i], a = me.answers[i], top = c.indexOf(Math.max(...c));
@@ -84,6 +104,7 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
                 <h3>{q.ask}</h3>
                 <p><b>You</b><Swatch option={a} size={22} />{answerText(i, a)}</p>
                 <p><b>Grade</b>{q.type === 'scale' ? `${average(c).toFixed(1)} out of 5 on average` : <><Swatch option={top} size={22} />{q.options[top].label}</>}</p>
+                <p><b>{room.name}</b>{classRow(q, room, i)}</p>
                 <p className="verdict">{q.type === 'scale' ? scaleVerdict(q, c, a) : choiceVerdict(q, c, a)}</p>
               </li>
             );

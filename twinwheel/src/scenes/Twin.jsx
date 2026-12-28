@@ -9,7 +9,7 @@ const PASS = 16, LAND = 220, MEET = 262, COUNT = 325, BEAT = 13, NAME = COUNT + 
 // Made-up wheels for the search. Real people's wheels are never sent to your browser.
 const REEL = Array.from({ length: PASS }, (_, n) => QUESTIONS.map((q, i) => Math.floor(random(`w${n}-${i}`) * optionCount(q))));
 
-export function Twin({ me, twin, count, from, to }) {
+export function Twin({ me, twin, count, room, both, from, to }) {
   const f = useCurrentFrame(), L = useLayout();
   const size = Math.min((L.w - L.side * 2) * 0.48, (L.h - L.top - L.foot) * 0.46, 400), gap = size * 1.15, cx = L.w / 2, cy = L.top + (L.h - L.top - L.foot) * 0.44;
   const reel = interpolate(f, [30, LAND], [0, PASS], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp', easing: Easing.bezier(0.15, 0.6, 0.15, 1) });
@@ -27,8 +27,8 @@ export function Twin({ me, twin, count, from, to }) {
     <AbsoluteFill style={{ color: 'var(--ink)' }}>
       <FanIn from={from} to={to} />
       <div style={{ position: 'absolute', top: L.top, left: L.side, right: L.side, textAlign: 'center' }}>
-        <div style={{ opacity: 1 - ease(f, MEET, MEET + 15) }}><Rise at={20} as="h2" style={display(L.title)}>{count > 2 ? `Checking ${count - 1} people…` : 'Checking who’s here…'}</Rise></div>
-        <div style={{ position: 'absolute', inset: 0, opacity: ease(f, MEET + 25, MEET + 45) }}><h2 style={display(L.title, { margin: 0 })}>{f < NAME ? 'Lining up your answers' : 'Your twin is'}</h2></div>
+        <div style={{ opacity: 1 - ease(f, MEET, MEET + 15) }}><Rise at={20} as="h2" style={display(L.title)}>{room ? `Now just ${room}…` : count > 2 ? `Checking ${count - 1} people…` : 'Checking who’s here…'}</Rise></div>
+        <div style={{ position: 'absolute', inset: 0, opacity: ease(f, MEET + 25, MEET + 45) }}><h2 style={display(L.title, { margin: 0 })}>{f < NAME ? 'Lining up your answers' : room ? `Your ${room} twin is` : 'Your twin is'}</h2></div>
       </div>
       {f < LAND + 1 && REEL.map((answers, n) => {
         const x = (n - reel) * gap;
@@ -43,7 +43,7 @@ export function Twin({ me, twin, count, from, to }) {
           ? <div style={{ ...display(L.title * 1.2), opacity: ease(f, COUNT - 15, COUNT) }}>{found} the same</div>
           : <>
               <div style={display(Math.min(L.title * 1.9, (L.w - L.side * 2) / Math.max(4, twin.name.length * 0.56)), { transform: `scale(${end})`, whiteSpace: 'nowrap' })}>{twin.name}</div>
-              <Rise at={NAME + 34} as="p" style={{ fontSize: L.text, fontWeight: 700, marginTop: 6 }}>{twin.common} of {QUESTIONS.length} answers the same{twin.ties > 0 ? `. ${twin.ties} more ${twin.ties === 1 ? 'person' : 'people'} came just as close.` : '. Nobody else matched you that well.'}</Rise>
+              <Rise at={NAME + 34} as="p" style={{ fontSize: L.text, fontWeight: 700, marginTop: 6 }}>{room ? '' : `From ${twin.room}. `}{twin.common} of {QUESTIONS.length} answers the same{both ? '. They’re in your class, so they’re your class twin too!' : twin.ties > 0 ? `. ${twin.ties} more ${twin.ties === 1 ? 'person' : 'people'} came just as close.` : room ? '. Best match in your class.' : '. Nobody else matched you that well.'}</Rise>
             </>}
       </div>
     </AbsoluteFill>

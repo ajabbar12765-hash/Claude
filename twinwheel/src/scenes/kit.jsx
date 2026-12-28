@@ -35,9 +35,9 @@ export function Rise({ at, children, style, as: Tag = 'div', y = 28 }) {
 // Sizes every scene shares. `foot` leaves room for the Next button.
 export function useLayout() {
   const { width: w, height: h } = useVideoConfig();
-  const wide = w > 760, foot = h < 560 ? 84 : 112, top = h < 560 ? 52 : 76;
+  const wide = w > 760, tight = !wide && h < 720, foot = h < 560 ? 84 : 112, top = h < 560 ? 52 : 76;
   return {
-    w, h, wide, foot, top, side: wide ? 48 : 22,
+    w, h, wide, tight, foot, top, side: wide ? 48 : 22,
     title: Math.round(Math.min(wide ? 60 : 38, w * 0.092, h * 0.075)),
     text: Math.round(Math.min(wide ? 24 : 19, Math.max(16, h * 0.03))),
   };

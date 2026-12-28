@@ -7,7 +7,7 @@ import { FanIn, Rise, display, ease, pop, useLayout } from './kit.jsx';
 export const SWAP_FRAMES = 330;
 const HIT = 130;
 // Someone new matches better: their wheel rolls in and knocks the old twin off the screen.
-export function Swap({ me, old, twin, from, to }) {
+export function Swap({ me, old, twin, slot, from, to }) {
   const f = useCurrentFrame(), L = useLayout();
   const size = Math.min((L.w - L.side * 2) * 0.48, (L.h - L.top - L.foot) * 0.44, 380), cx = L.w / 2, cy = L.top + (L.h - L.top - L.foot) * 0.43;
   const roll = ease(f, HIT - 45, HIT + 12), out = Math.max(0, f - HIT + 14), after = f >= HIT;
@@ -18,7 +18,7 @@ export function Swap({ me, old, twin, from, to }) {
     <AbsoluteFill style={{ color: 'var(--ink)', overflow: 'hidden' }}>
       <FanIn from={from} to={to} />
       <Rise at={22} as="h2" style={display(L.title, { position: 'absolute', top: L.top, left: L.side, right: L.side, textAlign: 'center' })}>
-        {!old ? 'You’ve got a twin!' : after ? 'New twin!' : 'Hold on, someone new joined…'}
+        {!old ? (slot === 'classTwin' ? `You’ve got a ${me.room} twin!` : 'You’ve got a twin!') : after ? (slot === 'classTwin' ? `New ${me.room} twin!` : 'New twin!') : 'Hold on, someone new joined…'}
       </Rise>
       <div style={at(-stay)}><Wheel answers={me.answers} size={size} rotate={ease(f, 0, 60, -120, 0) + (after ? 8 * Math.sin(out / 3) * Math.exp(-out / 14) : 0)} /></div>
       {old && out < 90 && <div style={{ ...at(stay + out * 9, -out * 14 + out * out * 0.22), opacity: ease(f, 20, 40) }}><Wheel answers={old.answers} size={size} rotate={out * 9} /></div>}
@@ -26,7 +26,7 @@ export function Swap({ me, old, twin, from, to }) {
       <div style={{ position: 'absolute', left: L.side, right: L.side, top: cy + size / 2 + L.h * 0.015, textAlign: 'center' }}>
         {(old || after) && <>
           <div style={display(Math.min(L.title * 1.7, (L.w - L.side * 2) / Math.max(4, shown.name.length * 0.56)), { whiteSpace: 'nowrap', transform: `scale(${after ? t : 1})`, opacity: ease(f, 25, 45) })}>{shown.name}</div>
-          <p style={{ margin: '6px 0 0', fontSize: L.text, fontWeight: 700, opacity: ease(f, 25, 45) }}>{shown.common} of {QUESTIONS.length} answers the same</p>
+          <p style={{ margin: '6px 0 0', fontSize: L.text, fontWeight: 700, opacity: ease(f, 25, 45) }}>From {shown.room}. {shown.common} of {QUESTIONS.length} answers the same</p>
         </>}
         {after && old && <Rise at={HIT + 80} as="p" style={{ fontSize: L.text, marginTop: 4 }}>That beats {old.name} with {old.common}.</Rise>}
       </div>

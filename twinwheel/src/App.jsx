@@ -15,31 +15,36 @@ export default function App() {
   const [person, setPerson] = useState(saved.person || null);
   const [answers, setAnswers] = useState(saved.answers || blank());
   const [data, setData] = useState(null);
-  const [swap, setSwap] = useState(null); // { old, twin } when a better twin turns up
+  const [swaps, setSwaps] = useState([]); // better twins waiting to be shown: { slot, old, twin }
   const [error, setError] = useState('');
   const key = useRef(saved.key || null);
-  const twinSeen = useRef(saved.twin || null); // the twin this person has actually been shown
+  const twinSeen = useRef({ twin: saved.twin || null, classTwin: saved.classTwin || null }); // twins this person has actually been shown
   const viewRef = useRef(view); viewRef.current = view;
 
   const reset = useCallback(() => {
-    api.forget(); key.current = null; twinSeen.current = null;
-    setPerson(null); setAnswers(blank()); setData(null); setSwap(null); setError(''); setView('home');
+    api.forget(); key.current = null; twinSeen.current = { twin: null, classTwin: null };
+    setPerson(null); setAnswers(blank()); setData(null); setSwaps([]); setError(''); setView('home');
   }, []);
 
-  const seen = (twin) => { twinSeen.current = twin; api.save({ twin }); };
+  const seen = (slot, twin) => { twinSeen.current[slot] = twin; api.save({ [slot]: twin }); };
 
   // Take new results. On the results page, a better twin plays the swap scene.
   const accept = useCallback((d, showing) => {
     setData(d);
     if (!showing) return;
-    const old = twinSeen.current, twin = d.twin;
-    if (!twin) return seen(null);
-    if (twin.id !== old?.id && (!old || twin.common > old.common)) setSwap({ old, twin });
-    else seen(twin);
+    const next = [];
+    for (const [slot, twin] of [['twin', d.twin], ['classTwin', d.room.twin]]) {
+      const old = twinSeen.current[slot];
+      if (twin && twin.id !== old?.id && (!old || twin.common > old.common)) next.push({ slot, old, twin });
+      else seen(slot, twin);
+    }
+    // One newcomer can be both: show them once, and just update the class twin.
+    if (next.length === 2 && next[0].twin.id === next[1].twin.id) seen('classTwin', next.pop().twin);
+    setSwaps(next);
   }, []);
 
   const refresh = useCallback(async (min) => {
-    const d = await api.results(key.current, twinSeen.current?.id, min);
+    const d = await api.results(key.current, twinSeen.current.twin?.id, twinSeen.current.classTwin?.id, min);
     accept(d, viewRef.current === 'results');
   }, [accept]);
 
@@ -47,7 +52,7 @@ export default function App() {
   const open = useCallback(async () => {
     setError(''); setView('loading');
     try {
-      const d = await api.results(key.current, twinSeen.current?.id), done = api.load().revealed;
+      const d = await api.results(key.current, twinSeen.current.twin?.id, twinSeen.current.classTwin?.id), done = api.load().revealed;
       setPerson({ name: d.me.name }); setView(done ? 'results' : 'reveal'); accept(d, done);
     } catch (e) { if (e.status === 404) reset(); else setError(e.message); }
   }, [accept, reset]);
@@ -73,8 +78,8 @@ export default function App() {
     setError(''); setView('loading');
     if (!key.current) { key.current = api.newKey(); api.save({ key: key.current }); }
     try {
-      const d = await api.join({ first: person.first, initial: person.initial, code: person.code, answers: final, key: key.current });
-      api.save({ joined: true, answers: null, revealed: false, twin: null }); setData(d); setView('reveal');
+      const d = await api.join({ first: person.first, initial: person.initial, room: person.room, code: person.code, answers: final, key: key.current });
+      api.save({ joined: true, answers: null, revealed: false, twin: null, classTwin: null }); setData(d); setView('reveal');
     } catch (e) { setError(e.message); if (e.wrongCode) setView('home'); }
   };
 
@@ -86,9 +91,9 @@ export default function App() {
       {error && <><p role="alert">{error}</p><button className="btn" onClick={() => (api.load().joined ? open() : finish(answers))}>Try again</button></>}
     </main>
   );
-  if (view === 'reveal') return <Reveal data={data} onTwin={seen} onDone={() => { api.save({ revealed: true }); setView('results'); if (data.twin) seen(data.twin); }} />;
+  if (view === 'reveal') return <Reveal data={data} onTwin={seen} onDone={() => { api.save({ revealed: true }); setView('results'); accept(data, true); }} />;
   return (
-    <Results data={data} swap={swap} onSwapDone={() => { seen(swap.twin); setSwap(null); }} onReplay={() => setView('reveal')}
+    <Results data={data} swap={swaps[0]} onSwapDone={() => { seen(swaps[0].slot, swaps[0].twin); setSwaps(swaps.slice(1)); }} onReplay={() => setView('reveal')}
       onNewPerson={reset} onLeave={async () => { await api.leave(key.current); reset(); }} />
   );
 }

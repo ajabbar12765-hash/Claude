@@ -29,12 +29,14 @@ h1:focus { outline: none; }
 .brand { font-size: 1.4rem; }
 .home .mega { margin: 30px 0 14px; max-width: 8ch; }
 .home form { margin: 24px 0 8px; }
-.fields { display: grid; grid-template-columns: minmax(0, 1fr) 128px; gap: 12px; align-items: end; max-width: 520px; }
-.fields .btn { padding: 0 8px; }
+.fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; max-width: 520px; }
+.fields .btn { grid-column: 1 / -1; }
+select { appearance: none; cursor: pointer; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%23101b3b' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center; }
+.r-class { background: var(--sky) !important; }
 .code input { text-transform: uppercase; }
 label { font-weight: 700; font-size: 1rem; }
-input { display: block; width: 100%; margin-top: 6px; height: 58px; padding: 0 18px; font-size: 1.25rem; font-weight: 600; background: var(--white); border: 3px solid var(--ink); border-radius: var(--radius); }
-input[aria-invalid] { border-color: var(--red); }
+input, select { display: block; width: 100%; margin-top: 6px; height: 58px; padding: 0 18px; font-size: 1.25rem; font-weight: 600; background: var(--white); border: 3px solid var(--ink); border-radius: var(--radius); }
+input[aria-invalid], select[aria-invalid] { border-color: var(--red); }
 .tiny input { text-align: center; text-transform: uppercase; }
 .err { min-height: 1.5em; margin-top: 8px; font-weight: 700; font-size: 1rem; }
 .home .small { color: var(--ink); }
@@ -43,7 +45,8 @@ input[aria-invalid] { border-color: var(--red); }
   .home { grid-template: 1fr / minmax(0, 600px) minmax(0, 1fr); padding-left: max(56px, calc((100vw - 1320px) / 2)); }
   .home-copy { align-self: stretch; display: flex; flex-direction: column; justify-content: center; padding: 88px 0 48px; position: relative; }
   .brand { position: absolute; top: 32px; }
-  .home .mega { margin-top: 0; }
+  .home .mega { margin-top: 0; font-size: clamp(3rem, min(7vw, 11.5svh), 6.6rem); }
+  .home form { margin-top: 18px; }
   .home-stage { height: 100svh; }
 }
 

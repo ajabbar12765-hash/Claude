@@ -1,24 +1,26 @@
 import React, { useRef, useState } from 'react';
 import { cleanName } from '../lib/names.js';
+import { CLASSES } from '../lib/classes.js';
 import { checkCode } from './api.js';
 import Stage from './Stage.jsx';
 import { Hero, HERO_FRAMES } from './scenes/Hero.jsx';
 
 const NONE = {};
 export default function Home({ onStart, initial, problem }) {
-  const [first, setFirst] = useState(initial?.first || ''), [last, setLast] = useState(initial?.initial || ''), [code, setCode] = useState(initial?.code || '');
+  const [first, setFirst] = useState(initial?.first || ''), [last, setLast] = useState(initial?.initial || ''), [room, setRoom] = useState(initial?.room || ''), [code, setCode] = useState(initial?.code || '');
   const [error, setError] = useState(problem ? { field: 'code', text: problem } : null), [busy, setBusy] = useState(false);
-  const f = useRef(null), l = useRef(null), c = useRef(null);
-  const fail = (field, text) => { setError({ field, text }); ({ first: f, last: l, code: c })[field].current.focus(); };
+  const f = useRef(null), l = useRef(null), k = useRef(null), c = useRef(null);
+  const fail = (field, text) => { setError({ field, text }); ({ first: f, last: l, room: k, code: c })[field].current.focus(); };
   const submit = async (e) => {
     e.preventDefault();
     const r = cleanName(first, last);
     if (busy) return;
     if (r.error) return fail(/last name/.test(r.error) ? 'last' : 'first', r.error);
-    if (!code.trim()) return fail('code', 'Type the class code.');
+    if (!room) return fail('room', 'Pick your class.');
+    if (!code.trim()) return fail('code', 'Type the grade code.');
     setBusy(true);
     try { await checkCode(code); } catch (err) { setBusy(false); return fail('code', err.message); }
-    onStart({ first: first.trim(), initial: last.trim(), code: code.trim(), name: r.name });
+    onStart({ first: first.trim(), initial: last.trim(), room, code: code.trim(), name: r.name });
   };
   const bad = (which) => (error?.field === which || undefined);
   return (
@@ -35,14 +37,20 @@ export default function Home({ onStart, initial, problem }) {
             <label className="tiny">Last initial
               <input ref={l} value={last} onChange={(e) => setLast(e.target.value)} maxLength={1} autoComplete="off" aria-invalid={bad('last')} aria-describedby="err" />
             </label>
-            <label className="code">Class code
+            <label>Your class
+              <select ref={k} value={room} onChange={(e) => setRoom(e.target.value)} aria-invalid={bad('room')} aria-describedby="err">
+                <option value="" disabled>Pick one</option>
+                {CLASSES.map((x) => <option key={x}>{x}</option>)}
+              </select>
+            </label>
+            <label className="code">Grade code
               <input ref={c} value={code} onChange={(e) => setCode(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={bad('code')} aria-describedby="err" />
             </label>
             <button className="btn" disabled={busy}>{busy ? 'Checking' : 'Start'}</button>
           </div>
           <p id="err" className="err" role="alert">{error?.text}</p>
         </form>
-        <p className="small">If you’re someone’s twin, they’ll see your first name, initial and answers.</p>
+        <p className="small">If you’re someone’s twin, they’ll see your first name, initial, class and answers.</p>
       </div>
       <Stage scene={Hero} frames={HERO_FRAMES} props={NONE} loop className="home-stage" />
     </main>

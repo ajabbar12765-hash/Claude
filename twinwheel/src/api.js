@@ -8,7 +8,7 @@ async function call(path, options) {
 export const join = (body) => call('/api/join', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
 export const checkCode = (code) => call('/api/code', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code }) });
 export const leave = (key) => call('/api/join', { method: 'DELETE', headers: { 'x-key': key } });
-export const results = (key, twin, min = 0) => call(`/api/results?min=${min}${twin ? `&twin=${twin}` : ''}`, { headers: { 'x-key': key } });
+export const results = (key, twin, classTwin, min = 0) => call(`/api/results?min=${min}${twin ? `&twin=${twin}` : ''}${classTwin ? `&classTwin=${classTwin}` : ''}`, { headers: { 'x-key': key } });
 export const pulse = () => call('/api/pulse');
 
 const SAVE = 'twinwheel';
