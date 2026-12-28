@@ -35,7 +35,7 @@ export default function App() {
 
   const seen = (slot, twin) => { twinSeen.current[slot] = twin; api.save({ [slot]: twin }); };
 
-  const sawAverages = useCallback((snap) => { setAvgSeen(snap); api.save({ averages: snap }); }, []);
+  const sawAverages = useCallback((snap) => { setAvgSeen(snap); api.save({ averages: snap, firstAverages: api.load().firstAverages || api.load().averages || snap }); }, []);
   const recapOf = (before, d) => { const items = changes(before, d); return items.length ? { items, joined: d.count - before.count, upTo: snapshot(d) } : null; };
 
   // Take new results. On the results page, a better twin plays the swap scene.
@@ -91,7 +91,7 @@ export default function App() {
     if (!key.current) { key.current = api.newKey(); api.save({ key: key.current }); }
     try {
       const d = await api.join({ first: person.first, initial: person.initial, room: person.room, code: person.code, answers: final, key: key.current });
-      api.save({ joined: true, answers: null, revealed: false, twin: null, classTwin: null, averages: null }); setData(d); setView('reveal');
+      api.save({ joined: true, answers: null, revealed: false, twin: null, classTwin: null, averages: null, firstAverages: null }); setData(d); setView('reveal');
     } catch (e) { setError(e.message); if (e.wrongCode) setView('home'); }
   };
 
@@ -106,9 +106,15 @@ export default function App() {
   );
   if (view === 'reveal') return <Reveal data={data} onTwin={seen} onDone={() => { api.save({ revealed: true }); sawAverages(snapshot(data)); setView('results'); accept(data, true); }} />;
   const waiting = !recap && avgSeen ? recapOf(avgSeen, data) : null;
+  // The button on the results page: what's new, or if nothing is, everything since you joined.
+  const openRecap = () => {
+    if (waiting) return setRecap(waiting);
+    const first = api.load().firstAverages || avgSeen || snapshot(data);
+    setRecap({ ...(recapOf(first, data) || { items: [], joined: data.count - first.count, upTo: snapshot(data) }), whole: true });
+  };
   return (
-    <Results data={data} recap={recap} waiting={waiting} lastRecap={lastRecap} onRecap={() => setRecap(waiting)}
-      onRecapDone={() => { sawAverages(recap.upTo); setLastRecap(recap); setRecap(null); }} swap={swaps[0]} onSwapDone={() => { seen(swaps[0].slot, swaps[0].twin); setSwaps(swaps.slice(1)); }} onReplay={() => setView('reveal')}
+    <Results data={data} recap={recap} waiting={waiting} lastRecap={lastRecap} onRecap={openRecap}
+      onRecapDone={() => { sawAverages(recap.upTo); if (recap.items.length) setLastRecap(recap); setRecap(null); }} swap={swaps[0]} onSwapDone={() => { seen(swaps[0].slot, swaps[0].twin); setSwaps(swaps.slice(1)); }} onReplay={() => setView('reveal')}
       onNewPerson={reset} onLeave={async () => { await api.leave(key.current); reset(); }} />
   );
 }

@@ -29,7 +29,7 @@ function SwapShow({ me, swap, onDone }) {
 
 function RecapShow({ recap, onDone }) {
   const [ready, setReady] = useState(false), btn = useRef(null);
-  const props = useMemo(() => ({ items: recap.items, joined: recap.joined, from: 'var(--mist)', to: 'var(--orange)' }), [recap]);
+  const props = useMemo(() => ({ items: recap.items, joined: recap.joined, whole: !!recap.whole, from: 'var(--mist)', to: 'var(--orange)' }), [recap]);
   useEffect(() => { if (ready) btn.current?.focus({ preventScroll: true }); }, [ready]);
   return (
     <main className="reveal">
@@ -158,7 +158,7 @@ export default function Results({ data, swap, recap, waiting, lastRecap, onRecap
         <h2 className="big">You, {room.name} and the grade</h2>
         <p className="lede">{count} people have answered so far, {room.count} from {room.name}.</p>
         {lastRecap && <details className="compare">
-          <summary>What changed since last time ({lastRecap.items.length})</summary>
+          <summary>What changed since {lastRecap.whole ? 'you joined' : 'last time'} ({lastRecap.items.length})</summary>
           <ol>{lastRecap.items.map((c) => (
             <li key={c.id}><h3>{c.name}, {c.group === 'Grade' ? 'grade' : c.group}</h3><p><b>Before</b><Side kind={c.kind} v={c.from} /></p><p><b>Now</b><Side kind={c.kind} v={c.to} />{c.unit && ` ${c.unit}`}</p></li>
           ))}</ol>
@@ -181,7 +181,8 @@ export default function Results({ data, swap, recap, waiting, lastRecap, onRecap
 
       <Stage scene={Parade} frames={PARADE_FRAMES} props={NONE} loop className="parade" />
       <footer className="r-foot">
-        <button className="btn" onClick={onReplay}>Watch it again</button>
+        <button className="btn" onClick={onRecap}>Watch the recap</button>
+        <button className="btn" onClick={onReplay}>Replay my reveal</button>
         <button className="link" onClick={onNewPerson}>Someone else’s turn on this device</button>
         <Remove onLeave={onLeave} />
       </footer>
