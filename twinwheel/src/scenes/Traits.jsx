@@ -30,7 +30,7 @@ export function Traits({ me, from, to }) {
 
 // The same wheel on the results page, spun in once.
 export const SPIN_FRAMES = 110;
-export function TraitSpin({ answers }) {
+export function TraitSpin({ answers, open = null }) {
   const f = useCurrentFrame(), { width: w, height: h } = useVideoConfig();
-  return <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TraitWheel answers={answers} size={Math.min(w, h)} rotate={ease(f, 0, 100, -200, 0)} id="ts" /></div>;
+  return <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center' }}><TraitWheel answers={answers} size={Math.min(w, h)} rotate={ease(f, 0, 100, -200, 0)} open={open} id="ts" /></div>;
 }

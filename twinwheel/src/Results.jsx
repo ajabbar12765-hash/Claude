@@ -1,14 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QUESTIONS, answerText, traitOf } from '../lib/questions.js';
 import Stage from './Stage.jsx';
-import { TraitSpin, SPIN_FRAMES } from './scenes/Traits.jsx';
 import { AVERAGE_FRAMES, AverageSpin, PAIR_FRAMES, Pair, PARADE_FRAMES, Parade, Score, SCORE_FRAMES } from './scenes/Page.jsx';
-import Spinnable from './Spinnable.jsx';
+import DeepWheel from './DeepWheel.jsx';
+import { because, mix } from './deep.js';
 import { Recap, recapFrames } from './scenes/Recap.jsx';
 import { averagesChanged } from './changes.js';
 import { Swap, SWAP_FRAMES } from './scenes/Swap.jsx';
-import { GROUPS, Swatch, Wheel } from './wheel.jsx';
-import { averageLine, averageStudent, nickname, overview, sliders } from './overview.js';
+import { Swatch, Wheel } from './wheel.jsx';
+import { averageLine, averageStudent, overview, sliders } from './overview.js';
 import { inCommon } from '../lib/match.js';
 import { average, choiceVerdict, scaleVerdict, uniqueRank } from './facts.js';
 
@@ -88,7 +88,6 @@ function classRow(q, room, i) {
 
 export default function Results({ data, swap, recap, waiting, lastRecap, onRecap, onRecapDone, onSwapDone, onReplay, onNewPerson, onLeave }) {
   const { me, twin, unique, counts, count, room } = data, both = !!twin && twin.id === room.twin?.id;
-  const spin = useMemo(() => ({ answers: me.answers }), [me.id]); // eslint-disable-line
   const avg = averageStudent(room), avgKey = avg.answers.join('');
   const avgProps = useMemo(() => ({ answers: avg.answers }), [avgKey]); // eslint-disable-line
   const score = useMemo(() => ({ score: unique?.score ?? 0 }), [unique?.score]);
@@ -98,30 +97,18 @@ export default function Results({ data, swap, recap, waiting, lastRecap, onRecap
   return (
     <main className="results">
       <div className="news-live" role="status">{waiting && <div className="news"><span>{averagesChanged(waiting.items.length)}</span><button className="btn" onClick={onRecap}>Watch the recap</button></div>}</div>
-      <section className="r-traits">
-        <div className="r-traits-copy">
-          <p className="who">{me.name}, {me.room}</p>
-          <h1 className="mega">{nickname(me.answers)}</h1>
-          <dl className="traits">
-            {GROUPS.map((g) => (
-              <div key={g}><dt>{g}</dt><dd>{QUESTIONS.map((q, i) => (q.group === g ? <span key={i}><Swatch option={me.answers[i]} size={20} />{traitOf(i, me.answers[i])}</span> : null))}</dd></div>
-            ))}
-          </dl>
-        </div>
-        <div className="r-wheel">
-          <Spinnable className="r-spin"><Stage scene={TraitSpin} frames={SPIN_FRAMES} props={spin} className="full" /></Spinnable>
-          <p className="hint">Give it a spin</p>
-        </div>
-      </section>
+      <DeepWheel key={me.id} data={data} />
 
       <section className="r-about">
         <div>
           <h2 className="big">Your personality</h2>
           {overview(me.answers).map((t) => <p key={t} className="lede">{t}</p>)}
+          <h3 className="mix">Your mix</h3>
+          <p className="lede">{mix(me.answers)}</p>
           <p className="small">Each score is out of 100 and comes from two of your answers. It’s for fun, not a real personality test.</p>
         </div>
         <div className="sliders">
-          {sliders(me.answers, room, counts).map((s) => (
+          {sliders(me.answers, room, counts).map((s, k) => (
             <div key={s.name}>
               <h3>{s.name}</h3>
               <div className="track" aria-hidden="true">
@@ -129,6 +116,7 @@ export default function Results({ data, swap, recap, waiting, lastRecap, onRecap
                 <span style={{ left: `${s.you}%` }}><Wheel answers={me.answers} size={34} /></span>
               </div>
               <p>You {s.you}{room.count > 1 && `, ${room.name} ${s.room}`}{count > 1 && `, grade ${s.grade}`}</p>
+              <p className="small">Because of: {because(me.answers)[k].join(' and ')}</p>
             </div>
           ))}
         </div>

@@ -67,7 +67,9 @@ const arc = (r, from, to) => {
   const [x1, y1] = polar(r, from), [x2, y2] = polar(r, to);
   return `M${x1} ${y1}A${r} ${r} 0 0 ${to > from ? 1 : 0} ${x2} ${y2}`;
 };
-export function TraitWheel({ answers, size, rotate = 0, blade, ring = 1, id = 'tw' }) {
+// Turning the wheel this far lays a blade flat, with its label the right way up.
+export const restAngle = (n) => { const mid = n * STEP + STEP / 2; return (mid > 180 ? 270 : 90) - mid; };
+export function TraitWheel({ answers, size, rotate = 0, blade, ring = 1, open = null, id = 'tw' }) {
   return (
     <svg width={size} height={size} viewBox="-120 -120 240 240" style={{ display: 'block', overflow: 'visible' }} role="img"
       aria-label={GROUPS.map((g) => `${g}: ${TRAIT_ORDER.filter((i) => QUESTIONS[i].group === g).map((i) => traitOf(i, answers[i])).join(', ')}`).join('. ')}>
@@ -89,11 +91,11 @@ export function TraitWheel({ answers, size, rotate = 0, blade, ring = 1, id = 't
         {TRAIT_ORDER.map((q, i) => {
           const a = answers[q], b = blade ? blade(i) : { scale: 1, opacity: 1 }, mid = i * STEP + STEP / 2, flip = mid > 180;
           return (
-            <g key={q} transform={`scale(${b.scale})`} opacity={b.opacity}>
+            <g key={q} data-blade={i} className={open === null ? 'blade' : open === i ? 'blade blade-open' : 'blade blade-dim'}><g transform={`scale(${b.scale})`} opacity={b.opacity}>
               <path d={bladePath(98, true)} transform={`rotate(${i * STEP})`} fill={OPTIONS[a].fill} />
               <text transform={`rotate(${mid - 90}) translate(${flip ? 57 : 57} 0) rotate(${flip ? 180 : 0})`} textAnchor="middle" dominantBaseline="central"
                 fill={OPTIONS[a].on} fontFamily="var(--body)" fontWeight="700" fontSize="7.4">{traitOf(q, a)}</text>
-            </g>
+            </g></g>
           );
         })}
       </g>

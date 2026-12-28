@@ -37,3 +37,13 @@ test('recap lists exactly the averages that read differently', async () => {
   const talk = items.find((c) => c.id === 'Grade-talk');
   assert.deepEqual([talk.from, talk.to], ['1.3', '2.7']);
 });
+
+test('every answer goes deeper, and every mix of traits has words', async () => {
+  const { DEEP, mix, because, MIXES } = await import('../src/deep.js');
+  for (const q of QUESTIONS) { assert.equal(DEEP[q.id].length, optionCount(q), q.id); assert.equal(new Set(DEEP[q.id]).size, optionCount(q)); }
+  assert.equal(Object.keys(MIXES).length, 24);
+  for (let n = 0; n < 5000; n++) {
+    const a = QUESTIONS.map((q) => Math.floor(Math.random() * optionCount(q)));
+    assert.ok(mix(a), String(scores(a))); assert.ok(because(a).every((b) => b.length === 2));
+  }
+});
