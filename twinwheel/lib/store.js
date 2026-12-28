@@ -3,7 +3,8 @@
 // the same moment can't erase each other. Submissions that arrive together share a write.
 import { readFile, writeFile } from 'node:fs/promises';
 
-const DATA_FILE = 'grade7-v3.json';
+const DATA_FILE = 'grade7-v2.json';
+const TEST_ENTRY = 'b82d16f0fe6c'; // left over from testing the live site; dropped at the next save
 const FRESH_MS = 5000;
 const GIVE_UP_MS = 40000;
 
@@ -16,7 +17,7 @@ const blobDriver = {
     const { get } = await import('@vercel/blob');
     const r = await get(DATA_FILE, { access: 'private', useCache: false, headers: { 'accept-encoding': 'identity' } });
     if (!r) return { people: [], etag: null };
-    return { people: JSON.parse(await new Response(r.stream).text()).people, etag: strongTag(r.blob.etag) };
+    return { people: JSON.parse(await new Response(r.stream).text()).people.filter((p) => p.id !== TEST_ENTRY), etag: strongTag(r.blob.etag) };
   },
   // Returns the new etag, or null when somebody else wrote first.
   async write(people, etag) {
