@@ -481,7 +481,7 @@ function playShow(list, done, { takeOver = true } = {}) {
 function afterShow() {
   if (document.body.dataset.view !== 'sky') return;
   const n = wishes.length;
-  panel('Happy New Year from Amaar.', n ? `${n === 1 ? 'One wish' : `${n} wishes`} just lit up Karachi. There is still room for yours.` : 'The sky is still open. Send the first wish.', [
+  panel('Happy New Year from Amaar.', n ? `${total(n)}. There is still room for yours.` : 'The sky is still open. Send the first wish.', [
     ['Send a wish', openMaker, true],
     ['Watch again', () => playShow(wishes, afterShow)],
     ['Look around', toHero],
@@ -502,19 +502,24 @@ function openSky() {
 
 /* ---------- Clock and live count ---------- */
 
-$('goal').append(...Array.from({ length: GOAL }, () => document.createElement('i')));
+/** The final tally, shown once the wishes have flown. */
+const total = (n) => `${n} ${n === 1 ? 'wish' : 'wishes'} came in${n > GOAL ? `, past the goal of ${GOAL}` : n === GOAL ? ', right on the goal' : `, with a goal of ${GOAL}`}`;
 
 function showCount() {
   if (isOpen) $('what').textContent = 'Your wish goes up as a firework over the city.';
-  $('goal').hidden = isOpen;
+  // The goal is not a limit: past it, a second row keeps filling
+  const lamps = Math.max(GOAL, Math.min(sealed, GOAL * 2));
+  while ($('goal').children.length < lamps) $('goal').append(document.createElement('i'));
   [...$('goal').children].forEach((lamp, i) => lamp.classList.toggle('lit', i < sealed));
   $('count').textContent = isOpen
-    ? `${sealed} ${sealed === 1 ? 'wish has' : 'wishes have'} flown so far.`
-    : sealed >= GOAL
-      ? `${sealed} secret wishes are in. Goal of ${GOAL} reached!`
-      : sealed
-        ? `${sealed} of ${GOAL} wishes are in, all kept secret.`
-        : `0 of ${GOAL} wishes are in. Send the first.`;
+    ? `${total(sealed)}.`
+    : sealed > GOAL
+      ? `${sealed} secret wishes are in, past the goal of ${GOAL}. Keep them coming.`
+      : sealed === GOAL
+        ? `Goal of ${GOAL} reached! Keep them coming.`
+        : sealed
+          ? `${sealed} of ${GOAL} wishes are in, all kept secret.`
+          : `0 of ${GOAL} wishes are in. Send the first.`;
   if (!scene) return;
   scene.fuses = isOpen ? 0 : sealed;
   scene.refresh();
@@ -576,7 +581,7 @@ setInterval(tick, 1000);
 if (rehearsal) {
   opening = true; // keep the real countdown out of the rehearsal
   show('sky');
-  const again = () => panel('That was the rehearsal.', 'This is what everyone sees at midnight. Only you can run it early.', [
+  const again = () => panel('That was the rehearsal.', `This is what everyone sees at midnight. ${total(rehearsal.length)}.`, [
     ['Back to your wishes', () => { location.href = '/inbox'; }, true],
     ['Watch again', () => playShow(rehearsal, again)],
   ]);
