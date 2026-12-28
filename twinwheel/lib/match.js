@@ -1,0 +1,61 @@
+import { QUESTIONS, optionCount } from './questions.js';
+
+export function validAnswers(a) {
+  return Array.isArray(a) && a.length === QUESTIONS.length &&
+    a.every((v, i) => Number.isInteger(v) && v >= 0 && v < optionCount(QUESTIONS[i]));
+}
+
+// How many answers are exactly the same.
+export const inCommon = (a, b) => a.reduce((n, v, i) => n + (v === b[i] ? 1 : 0), 0);
+
+// Tie-breaker only: how near two people are on the 1-to-5 questions.
+export const closeness = (a, b) => QUESTIONS.reduce((s, q, i) =>
+  q.type === 'scale' ? s + 1 - Math.abs(a[i] - b[i]) / (q.traits.length - 1) : s, 0);
+
+// Best twin = most answers in common, then closest on the scales, then whoever joined first.
+// `currentId` keeps your twin unless somebody has strictly MORE in common.
+export function findTwin(me, people, currentId) {
+  let best = null, ties = 0;
+  for (const p of people) {
+    if (p.id === me.id) continue;
+    const common = inCommon(me.answers, p.answers), close = closeness(me.answers, p.answers);
+    if (!best || common > best.common) { best = { p, common, close }; ties = 0; }
+    else if (common === best.common) { ties++; if (close > best.close) best = { p, common, close }; }
+  }
+  if (!best) return null;
+  const current = currentId && currentId !== me.id && people.find((p) => p.id === currentId);
+  if (current && inCommon(me.answers, current.answers) === best.common) best.p = current;
+  return { person: best.p, common: best.common, ties };
+}
+
+export const countAnswers = (people) => QUESTIONS.map((q, i) => {
+  const counts = Array(optionCount(q)).fill(0);
+  for (const p of people) counts[p.answers[i]]++;
+  return counts;
+});
+
+// On an average question, what percentage of the OTHER people picked something different?
+export function uniqueness(me, counts, total) {
+  if (total < 2) return null;
+  const others = total - 1;
+  return me.answers.reduce((s, a, i) => s + (others - (counts[i][a] - 1)) / others, 0) / me.answers.length * 100;
+}
+
+export function resultsFor(me, people, currentId) {
+  const counts = countAnswers(people), total = people.length;
+  const mine = uniqueness(me, counts, total);
+  const twin = findTwin(me, people, currentId);
+  let unique = null;
+  if (mine !== null) {
+    const lower = people.filter((p) => p.id !== me.id && uniqueness(p, counts, total) < mine - 1e-9).length;
+    unique = { score: Math.round(mine), moreThan: Math.floor((lower / (total - 1)) * 100) };
+  }
+  // Only the twin's name and answers ever leave the server.
+  return {
+    count: total,
+    me: { id: me.id, name: me.name, answers: me.answers },
+    counts,
+    unique,
+    twin: twin && { id: twin.person.id, name: twin.person.name, answers: twin.person.answers, common: twin.common, ties: twin.ties },
+  };
+}

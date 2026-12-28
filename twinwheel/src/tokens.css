@@ -1,0 +1,16 @@
+/* Hallmark · custom · Twinwheel · playful · signature: a pinwheel whose twelve blades are your answers */
+:root {
+  --sky: #d7ecfa;
+  --white: #ffffff;
+  --ink: #101b3b;
+  --ink-soft: #44506f;
+  --blue: #1f4fe0;
+  --red: #d63a22;
+  --yellow: #ffc21a;
+  --green: #0b7a55;
+  --pink: #ffa3c7;
+  --line: rgb(16 27 59 / 0.16);
+  --display: 'Bagel Fat One', 'Arial Rounded MT Bold', sans-serif;
+  --body: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --radius: 18px;
+}

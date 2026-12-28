@@ -1,0 +1,26 @@
+# Twinwheel
+
+A quiz for grade 7: 12 questions, then a slow reveal of the grade's answers, your uniqueness score, your twin, and a wheel of all your traits. If someone joins who matches you better, your twin changes.
+
+## How it decides
+
+- **Twin**: whoever gave the most identical answers. Ties go to whoever is closest on the 1-to-5 questions. A newcomer replaces your twin only by having *more* answers in common.
+- **Uniqueness**: on an average question, the percentage of the other people who picked something different from you.
+
+## Run it on your computer
+
+```
+npm install
+npm run build
+npm start        # http://localhost:4173, answers saved in data.json
+npm test
+```
+
+## Where things are
+
+- `lib/questions.js`: the questions, answers and trait names. If you change them after people have answered, also change `DATA_FILE` in `lib/store.js` to start fresh.
+- `lib/match.js`: twin and uniqueness maths
+- `lib/store.js`: saves answers in one private Vercel Blob file, `grade7-v1.json`. To reset the quiz or remove someone, delete or edit that file in Vercel under Storage.
+- `src/scenes/`: the Remotion animations
+
+Only a first name, one initial and the answers are stored. Each person sees nobody's answers but their twin's, and can delete their own.
