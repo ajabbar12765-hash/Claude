@@ -7,6 +7,8 @@ A quiz for grade 7: 12 questions, then a slow reveal of the grade's answers, you
 - **Twin**: whoever gave the most identical answers. Ties go to whoever is closest on the 1-to-5 questions. A newcomer replaces your twin only by having *more* answers in common.
 - **Uniqueness**: on an average question, the percentage of the other people who picked something different from you.
 
+- **Personality**: four traits (Outgoing, Caring, Organised, Adventurous), each the average of two questions. The class and grade scores are the mean of everyone's.
+
 ## Run it on your computer
 
 ```

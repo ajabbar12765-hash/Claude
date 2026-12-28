@@ -1,5 +1,3 @@
-import { QUESTIONS } from '../lib/questions.js';
-
 const sum = (a) => a.reduce((x, y) => x + y, 0);
 export const average = (counts) => counts.reduce((s, n, i) => s + n * (i + 1), 0) / sum(counts);
 const pct = (n, of) => Math.round((n / of) * 100);
@@ -29,7 +27,3 @@ export function classLine(q, room, i) {
   const top = Math.max(...c), tops = q.options.filter((_, a) => c[a] === top);
   return tops.length > 1 ? `In ${room.name} it’s a ${tops.length}-way tie for first.` : `Top pick in ${room.name}: ${tops[0].label} (${pct(top, room.count)}%).`;
 }
-
-const FIRST = ['Silent', 'Calm', 'Low-key', 'Chatty', 'Loud'], SECOND = ['Captain', 'Inventor', 'Hero', 'Artist'];
-const at = (id) => QUESTIONS.findIndex((q) => q.id === id);
-export const nickname = (answers) => `The ${FIRST[answers[at('talk')]]} ${SECOND[answers[at('group')]]}`;

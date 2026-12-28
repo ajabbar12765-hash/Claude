@@ -88,6 +88,18 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--berry); }
 .reveal[data-dark] .btn:focus-visible { outline-color: var(--lime); }
 
 /* Results */
+.r-about { background: var(--white); display: grid; gap: 40px; }
+.r-about .big { margin-bottom: 18px; }
+.r-about .lede { max-width: 40ch; margin-bottom: 12px; }
+.sliders { display: grid; gap: 22px; align-content: center; }
+.sliders h3 { font-weight: 800; font-size: 1.15rem; }
+.track { position: relative; height: 38px; margin: 0 17px; }
+.track::before { content: ''; position: absolute; left: -10px; right: -10px; top: 16px; height: 6px; border-radius: 6px; background: var(--ink); }
+.track i { position: absolute; top: 3px; width: 8px; height: 32px; margin-left: -4px; border-radius: 8px; background: var(--berry); }
+.track span { position: absolute; top: 2px; margin-left: -17px; }
+.r-average { background: var(--teal); color: var(--white); display: grid; gap: 28px; align-items: center; }
+.r-average > svg { height: auto; max-width: 400px; justify-self: center; }
+.nick { font-family: var(--display); font-size: clamp(1.4rem, 2.4vw, 2rem); color: var(--lime); margin-top: 10px; }
 .results > section, .r-foot { padding: 64px max(22px, calc((100vw - 1200px) / 2)); }
 .r-traits { background: var(--orange); display: grid; gap: 28px; }
 .who { font-weight: 700; font-size: 1.25rem; margin-bottom: 8px; }
@@ -117,6 +129,8 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--berry); }
   .r-traits { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 56px; min-height: 92svh; }
   .r-traits .mega { font-size: clamp(3.4rem, 6vw, 5.6rem); }
   .r-twin { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: center; gap: 64px; }
+  .r-about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; }
+  .r-average { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 64px; }
   .r-unique { grid-template-columns: auto minmax(0, 1fr); gap: 64px; }
   .r-facts ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }

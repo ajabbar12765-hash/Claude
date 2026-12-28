@@ -4,7 +4,9 @@ import Stage from './Stage.jsx';
 import { TraitSpin, SPIN_FRAMES } from './scenes/Traits.jsx';
 import { Swap, SWAP_FRAMES } from './scenes/Swap.jsx';
 import { GROUPS, Swatch, Wheel } from './wheel.jsx';
-import { average, choiceVerdict, nickname, scaleVerdict, uniqueRank } from './facts.js';
+import { averageLine, averageStudent, nickname, overview, sliders } from './overview.js';
+import { inCommon } from '../lib/match.js';
+import { average, choiceVerdict, scaleVerdict, uniqueRank } from './facts.js';
 
 function SwapShow({ me, swap, onDone }) {
   const [ready, setReady] = useState(false), btn = useRef(null);
@@ -56,6 +58,8 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
   const spin = useMemo(() => ({ answers: me.answers }), [me.id]); // eslint-disable-line
   if (swap) return <SwapShow key={swap.slot + swap.twin.id} me={me} swap={swap} onDone={onSwapDone} />;
 
+  const avg = averageStudent(room);
+
   return (
     <main className="results">
       <section className="r-traits">
@@ -69,6 +73,26 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
           </dl>
         </div>
         <Stage scene={TraitSpin} frames={SPIN_FRAMES} props={spin} className="r-wheel" />
+      </section>
+
+      <section className="r-about">
+        <div>
+          <h2 className="big">Your personality</h2>
+          {overview(me.answers).map((t) => <p key={t} className="lede">{t}</p>)}
+          <p className="small">Each score is out of 100 and comes from two of your answers. It’s for fun, not a real personality test.</p>
+        </div>
+        <div className="sliders">
+          {sliders(me.answers, room, counts).map((s) => (
+            <div key={s.name}>
+              <h3>{s.name}</h3>
+              <div className="track" aria-hidden="true">
+                {room.count > 1 && <i style={{ left: `${s.room}%` }} />}
+                <span style={{ left: `${s.you}%` }}><Wheel answers={me.answers} size={34} /></span>
+              </div>
+              <p>You {s.you}{room.count > 1 && `, ${room.name} ${s.room}`}{count > 1 && `, grade ${s.grade}`}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="r-twin">
@@ -90,6 +114,16 @@ export default function Results({ data, swap, onSwapDone, onReplay, onNewPerson,
         <div>
           <h2 className="big">Your uniqueness score</h2>
           <p className="lede">On an average question, {unique.score}% of the grade picked something different from you. {uniqueRank(unique.moreThan)}</p>
+        </div>
+      </section>}
+
+      {room.count > 1 && <section className="r-average">
+        <Wheel answers={avg.answers} size="100%" />
+        <div>
+          <h2 className="big">The average {room.name} student</h2>
+          <p className="nick">{avg.title}</p>
+          <ul className="same">{averageLine(avg.answers).map((t) => <li key={t}>{t}</li>)}</ul>
+          <p className="lede">You match on {inCommon(me.answers, avg.answers)} of {QUESTIONS.length} answers. Made from the top or average answer to each question, from {room.count} people.</p>
         </div>
       </section>}
 

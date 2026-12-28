@@ -1,7 +1,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { TraitWheel } from '../wheel.jsx';
-import { nickname } from '../facts.js';
+import { nickname } from '../overview.js';
 import { FanIn, Rise, display, ease, inOut, pop, useLayout } from './kit.jsx';
 
 export const TRAITS_FRAMES = 480;

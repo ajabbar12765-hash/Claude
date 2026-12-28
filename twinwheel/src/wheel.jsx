@@ -60,8 +60,8 @@ export function Wheel({ answers, size, rotate = 0, blade, style, disc = true }) 
   );
 }
 
-// The final wheel: blades sorted into four quarters, each carrying its trait.
-export const GROUPS = ['Interests', 'Personality', 'School', 'What-ifs'];
+// The final wheel: blades sorted into groups, each carrying its trait.
+export const GROUPS = ['Interests', 'With people', 'Your style'];
 export const TRAIT_ORDER = GROUPS.flatMap((g) => QUESTIONS.map((q, i) => i).filter((i) => QUESTIONS[i].group === g));
 const arc = (r, from, to) => {
   const [x1, y1] = polar(r, from), [x2, y2] = polar(r, to);
@@ -74,10 +74,11 @@ export function TraitWheel({ answers, size, rotate = 0, blade, ring = 1, id = 't
       <circle r="119" fill="var(--ink)" /><circle r="102" fill="var(--white)" />
       <g opacity={ring}>
         {GROUPS.map((g, k) => {
-          const bottom = k === 1 || k === 2, a = k * 90 + 2, b = k * 90 + 88;
+          const span = 360 / GROUPS.length, start = k * span, a = start + 2, b = start + span - 2, middle = start + span / 2;
+          const bottom = middle > 100 && middle < 260;
           return (
             <g key={g}>
-              <line x1={polar(102, k * 90)[0]} y1={polar(102, k * 90)[1]} x2={polar(119, k * 90)[0]} y2={polar(119, k * 90)[1]} stroke="var(--white)" strokeWidth="1.5" />
+              <line x1={polar(102, start)[0]} y1={polar(102, start)[1]} x2={polar(119, start)[0]} y2={polar(119, start)[1]} stroke="var(--white)" strokeWidth="1.5" />
               <path id={`${id}${k}`} d={bottom ? arc(114, b, a) : arc(107, a, b)} fill="none" />
               <text fill="var(--white)" fontFamily="var(--display)" fontSize="11"><textPath href={`#${id}${k}`} startOffset="50%" textAnchor="middle">{g}</textPath></text>
             </g>
