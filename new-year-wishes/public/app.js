@@ -1,4 +1,4 @@
-import { COLOURS, SHAPES, describe, genesFrom } from './genes.js';
+import { COLOURS, SHAPES, describe, does, genesFrom } from './genes.js';
 import { drawBurst, makeBurst } from './sky.js';
 import { TEMPLATES } from './templates.js';
 import { keepsake } from './keepsake.js';
@@ -194,9 +194,7 @@ for (const key of ['outer', 'inner']) {
 
 function paintDesign() {
   const g = current();
-  $('about').textContent = Object.keys(design).length
-    ? `${describe(g)}.`
-    : `Your name and words made this one: ${describe(g).replace(/^A/, 'a')}. Keep it, or change anything.`;
+  $('about').textContent = isOpen ? does(g) : `${does(g)} Flies now, and again at midnight on New Year.`;
   $('surprise').hidden = !Object.keys(design).length;
   for (const key of ['shape', 'outer', 'inner']) $(`${key}-${g[key]}`).checked = true;
   $('shapes').querySelectorAll('canvas').forEach((canvas, i) => {
@@ -275,7 +273,7 @@ maker.addEventListener('submit', async (event) => {
   button.textContent = 'Lighting the fuse';
   $('form-error').textContent = '';
   const data = new FormData();
-  for (const id of ['name', 'message', 'prediction', 'song', 'website']) data.set(id, $(id).value);
+  for (const id of ['name', 'message', 'prediction', 'website']) data.set(id, $(id).value);
   data.set('design', JSON.stringify(design));
   if (photo) data.set('photo', photo, 'photo.jpg');
   try {
@@ -324,7 +322,7 @@ function sent({ g, count }) {
     ['Launch it again', () => { fly(g); later(result, still.matches ? 0.8 : 5); }],
     ['Share this page', share],
     ['Another wish', () => {
-      nameBox.value = $('prediction').value = $('song').value = own = '';
+      nameBox.value = $('prediction').value = own = '';
       offered = message.value;
       design = {};
       setPhoto(null);
@@ -480,11 +478,12 @@ function openSky() {
 /* ---------- Clock and live count ---------- */
 
 function showCount() {
+  if (isOpen) $('what').textContent = 'Your wish goes up as a firework over the city.';
   $('count').textContent = !sealed
-    ? 'Your wish goes up as a firework over the city.'
+    ? ''
     : isOpen
       ? `${sealed} ${sealed === 1 ? 'wish has' : 'wishes have'} flown so far.`
-      : `${sealed} ${sealed === 1 ? 'lantern' : 'lanterns'} on the water, one for every wish so far.`;
+      : `${sealed} ${sealed === 1 ? 'lantern' : 'lanterns'} on the water, one for each wish.`;
   if (!scene) return;
   scene.fuses = isOpen ? 0 : sealed;
   scene.refresh();

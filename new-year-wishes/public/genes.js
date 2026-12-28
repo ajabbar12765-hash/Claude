@@ -48,6 +48,15 @@ export function withDesign(g, design) {
 
 export const hue = (i) => COLOURS[i][1];
 
+const DOES = [
+  'Opens into a round flower', 'Opens into two rings', 'Bursts into a star', 'Trickles down like a willow',
+  'Throws out long palm leaves', 'Opens into a planet with a ring', 'Spins out into a spiral', 'Opens into a heart',
+  'Opens into a moon and star', 'Spells out 2027',
+];
+
+/** What the guest will see it do, in a few words. */
+export const does = (g) => `${DOES[g.shape]}${g.crackle ? ' and crackles' : ''}.`;
+
 export function describe(g) {
   const a = COLOURS[g.outer][0];
   const article = /^[aeiou]/.test(a) ? 'An' : 'A';

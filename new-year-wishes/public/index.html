@@ -36,8 +36,8 @@
   <div class="dock">
     <button type="button" id="replied" class="quiet" hidden>Amaar wrote back to you</button>
     <button type="button" id="start" class="main">Make a wish</button>
-    <p id="count">Your wish goes up as a firework over the city.</p>
-    <p id="look" hidden>Drag the city to look around.</p>
+    <p id="what">Your wish goes up as a firework now, and again at midnight on New Year.</p>
+    <p id="extra"><span id="count"></span> <span id="look" hidden>Drag to look around.</span></p>
   </div>
 </main>
 
@@ -91,14 +91,9 @@
         <p class="error" id="photo-error" aria-live="polite"></p>
       </div>
       <div class="field">
-        <label for="prediction">A prediction or dare for Amaar's 2027</label>
+        <label for="prediction">A prediction for Amaar's 2027</label>
         <textarea id="prediction" name="prediction" rows="2" maxlength="240" aria-describedby="prediction-hint"></textarea>
         <p class="hint" id="prediction-hint">Locked, even for Amaar, until 1 July 2027.</p>
-      </div>
-      <div class="field">
-        <label for="song">A song for Amaar's year</label>
-        <input type="text" id="song" name="song" maxlength="200" autocomplete="off" enterkeyhint="next" aria-describedby="song-hint">
-        <p class="hint" id="song-hint">Title and artist, or paste a link.</p>
       </div>
     </section>
 
@@ -107,7 +102,7 @@
       <fieldset class="shapes" id="shapes"><legend>Shape</legend></fieldset>
       <fieldset class="colours" id="outer"><legend>Main colour</legend></fieldset>
       <fieldset class="colours" id="inner"><legend>Sparks</legend></fieldset>
-      <button type="button" id="surprise" class="link" hidden>Go back to my surprise firework</button>
+      <button type="button" id="surprise" class="link" hidden>Undo my changes</button>
     </section>
     <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
   </div>

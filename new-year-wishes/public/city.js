@@ -13,7 +13,7 @@ import { RISE, isHeavy, lifeOf, particles, seeded } from './shapes.js';
 ColorManagement.enabled = false;
 
 const PIVOT = new Vector3(0, 13, -20);
-const MODE = { plain: 0, windows: 1, cylinder: 2, marble: 3, glow: 4, ground: 5, foliage: 6 };
+const MODE = { plain: 0, windows: 1, cylinder: 2, marble: 3, glow: 4, ground: 5, foliage: 6, leaf: 7, lawn: 8 };
 const HBL = { x: -25, z: -30, r: 3.7 };
 
 /* ---------- Light through the day ---------- */
@@ -107,8 +107,24 @@ const SOLID_F = /* glsl */ `
         glow = bulb * mix(pane * on * (.55 + .6 * hash(cell + 9.)), share * .36, blur) * uLit;
       }
     } else if (mode == ${MODE.marble}) {
-      float up = clamp((vP.y - 2.) / 16., 0., 1.);
-      glow = base * vec3(1., .84, .62) * uLit * mix(.95, .42, up) * (.5 + .5 * max(n.z, 0.));
+      // Stone courses, faded out before they can shimmer
+      float u = dot(vP, normalize(vec3(-n.z, 0., n.x) + 1e-5));
+      vec2 q = vec2(u / 1.15, vP.y / .62);
+      q.x += .5 * mod(floor(q.y), 2.);
+      vec2 w = fwidth(q);
+      vec2 f = abs(fract(q) - .5);
+      float joint = max(smoothstep(.46 - w.x, .5, f.x), smoothstep(.43 - w.y, .5, f.y)) * (1. - smoothstep(.25, .8, max(w.x, w.y)));
+      float side = step(abs(n.y), .75) * step(seed, .5); // the dome is smooth
+      base *= mix(1., (1. - .1 * joint) * (.95 + .08 * hash(floor(q) + 2.)), side);
+      // Floodlights at the foot of the walls: warm below, falling away into the night
+      float up = clamp((vP.y - 4.) / 15., 0., 1.);
+      glow = base * vec3(1., .82, .6) * uLit * mix(.8, mix(.3, .46, step(.5, seed)), sqrt(up)) * (.3 + .7 * max(n.z, 0.)) * (1. - .4 * max(n.y, 0.));
+    } else if (mode == ${MODE.leaf}) {
+      base *= .72 + .5 * noise(vP.xy * 2.7 + vP.z * 1.9);
+      glow = base * vec3(1., .72, .4) * uLit * .3 * (.35 + .65 * max(n.z, 0.));
+    } else if (mode == ${MODE.lawn}) {
+      base *= .9 + .12 * step(.5, fract(vP.x / 3.)) + .1 * noise(vP.xz * 3.);
+      glow = base * vec3(1., .74, .42) * uLit * .34 * noise(vP.xz * .3);
     } else if (mode == ${MODE.glow}) {
       glow = vCol * uLit; base = vCol * .55;
     } else if (mode == ${MODE.foliage}) {
@@ -289,50 +305,96 @@ const flat = (geo) => {
   return g;
 };
 
+/** The park rises in three terraces from the road to the Mazar. */
+const PARK = { x: 18, front: -16, back: -56, steps: [[-16, 0.6], [-21.5, 1.6], [-27, 2.6]] };
+const parkY = (z) => PARK.steps.reduce((y, [from, h]) => (z <= from ? h : y), 0);
+
+function park(rnd) {
+  const parts = [];
+  const W = PARK.x;
+  const stone = '#b9ab97';
+  PARK.steps.forEach(([z, h], i) => {
+    const end = PARK.steps[i + 1]?.[0] ?? PARK.back;
+    const d = z - end;
+    const mid = (z + end) / 2;
+    const under = PARK.steps[i - 1]?.[1] ?? 0;
+    parts.push(box(W * 2, h, d, 0, 0, mid, '#64794a', MODE.lawn));
+    // Retaining wall, a hedge along it and a path behind that
+    parts.push(box(W * 2 + 0.3, h + 0.12, 0.35, 0, 0, z, stone, MODE.marble));
+    for (const s of [-1, 1]) {
+      parts.push(box(W - 4.4, 0.6, 0.7, (s * (W + 4)) / 2, h, z - 0.75, '#435f38', MODE.leaf));
+      parts.push(box(W - 3.2, 0.05, 0.9, (s * (W + 3.2)) / 2, h, z - 2.4, '#c6b699'));
+    }
+    // Steps up the middle, either side of the water
+    for (let k = 0; k < 4; k++) parts.push(box(6.2, ((h - under) * (k + 1)) / 4, 0.4, 0, under, z + 1.4 - k * 0.4, '#cdbfa9', MODE.marble));
+    parts.push(box(6.2, 0.06, d, 0, h, mid, '#c6b699'));
+    if (i < 2) {
+      parts.push(box(2, 0.16, d - 1.6, 0, h, mid, stone, MODE.marble));
+      parts.push(box(1.6, 0.2, d - 2, 0, h, mid, '#6fb3c6', MODE.glow));
+      for (let k = 0; k < 3; k++) parts.push(paint(new CylinderGeometry(0.03, 0.17, 1.5, 6).translate(0, h + 0.85, end + 1.2 + k * ((d - 2.4) / 2)), '#e6f1f4', MODE.marble, 1));
+    }
+  });
+  for (let i = 0; i < 26; i++) {
+    const z = PARK.front - 1 - rnd() * 14;
+    const x = (rnd() < 0.5 ? -1 : 1) * (i % 3 ? 1.5 + rnd() * 1.4 : 5 + rnd() * 11);
+    parts.push(box(0.22, 0.62 + rnd() * 0.2, 0.18, x, parkY(z), z, ['#e9e4da', '#33506e', '#8c3b3b', '#d9a441', '#3d3a45', '#5c8a6b'][i % 6]));
+  }
+  return parts;
+}
+
 function mazar() {
   const parts = [];
-  const X = 0;
-  const Z = -31;
-  const marble = '#efe8dc';
-  parts.push(box(34, 0.9, 27, X, 0, Z, '#5d6b4a', MODE.plain));
-  parts.push(box(25, 1, 20, X, 0.9, Z - 1, '#a79c90', MODE.plain));
-  parts.push(box(19, 0.9, 16, X, 1.9, Z - 1, '#c9bfb1', MODE.marble));
+  const marble = '#ddd2c0';
+  const trim = '#cbbda7';
+  parts.push(box(23, 0.7, 20, 0, 0, 0, '#b3a591', MODE.marble));
+  parts.push(box(18, 0.9, 16, 0, 0.7, 0, trim, MODE.marble));
+  const floor = 1.6;
   // The walls lean inwards, as the real ones do
-  const H = 8.6;
-  const bottom = 6.1;
+  const H = 8.8;
+  const bottom = 6;
   const top = 5.05;
-  const body = flat(new CylinderGeometry(top * Math.SQRT2, bottom * Math.SQRT2, H, 4, 1, false)).rotateY(Math.PI / 4);
-  parts.push(paint(flat(body).translate(X, 2.8 + H / 2, Z - 1), marble, MODE.marble));
-  const arch = (w, h, depth) => {
+  parts.push(paint(flat(new CylinderGeometry(top * Math.SQRT2, bottom * Math.SQRT2, H, 4, 1, false)).rotateY(Math.PI / 4).translate(0, floor + H / 2, 0), marble, MODE.marble));
+  const arch = (w, h) => {
     const s = new Shape();
     s.moveTo(-w, 0);
-    s.lineTo(-w * 0.94, h * 0.52);
-    s.quadraticCurveTo(-w * 0.82, h * 0.84, 0, h);
-    s.quadraticCurveTo(w * 0.82, h * 0.84, w * 0.94, h * 0.52);
+    s.lineTo(-w * 0.96, h * 0.5);
+    s.quadraticCurveTo(-w * 0.86, h * 0.8, 0, h);
+    s.quadraticCurveTo(w * 0.86, h * 0.8, w * 0.96, h * 0.5);
     s.lineTo(w, 0);
-    return new ExtrudeGeometry(s, { depth, bevelEnabled: false, curveSegments: 8 });
+    return s;
   };
+  const deep = (shape, depth) => new ExtrudeGeometry(shape, { depth, bevelEnabled: false, curveSegments: 10 });
   const lean = Math.atan((bottom - top) / H);
   for (let side = 0; side < 4; side++) {
-    const place = (geo, out) => geo.translate(0, 0, out).rotateX(-lean).translate(0, 0, bottom).rotateY((side * Math.PI) / 2).translate(X, 2.8, Z - 1);
-    parts.push(paint(place(arch(2.75, 7.1, 0.14), 0), '#ffffff', MODE.marble));
-    parts.push(paint(place(arch(2.15, 6.3, 0.1), 0.1), '#d98a3e', MODE.glow));
-    // Copper grille over the glowing doorway
-    for (let i = -2; i <= 2; i++) parts.push(paint(place(new BoxGeometry(0.09, 5.2 - Math.abs(i) * 0.75, 0.08).translate(i * 0.7, 2.6 - Math.abs(i) * 0.37, 0), 0.26), '#4a3524'));
-    for (let i = 1; i <= 4; i++) parts.push(paint(place(new BoxGeometry(3.9 - (i > 3 ? 1 : 0), 0.09, 0.08).translate(0, i * 1.05, 0), 0.26), '#4a3524'));
+    const place = (geo, out) => geo.translate(0, 0, out).rotateX(-lean).translate(0, floor, bottom).rotateY((side * Math.PI) / 2);
+    // A raised surround leaves the doorway sunk into the wall
+    const surround = arch(2.75, 7.5);
+    surround.holes.push(arch(1.95, 6.5));
+    parts.push(paint(place(deep(surround, 0.55), 0), trim, MODE.marble));
+    parts.push(paint(place(deep(arch(1.98, 6.55), 0.03), 0), '#b8793a', MODE.glow));
+    for (let i = -2; i <= 2; i++) parts.push(paint(place(new BoxGeometry(0.1, 5.6 - Math.abs(i) * 0.9, 0.1).translate(i * 0.64, 2.8 - Math.abs(i) * 0.45, 0), 0.16), '#3d2d20'));
+    for (let i = 1; i <= 7; i++) parts.push(paint(place(new BoxGeometry(i > 5 ? 2.2 : 3.7, 0.1, 0.1).translate(0, i * 0.72, 0), 0.16), '#3d2d20'));
   }
-  parts.push(box(10.6, 0.5, 10.6, X, 2.8 + H, Z - 1, marble, MODE.marble));
+  parts.push(box(10.7, 0.3, 10.7, 0, floor + H, 0, trim, MODE.marble));
+  parts.push(box(10.2, 0.45, 10.2, 0, floor + H + 0.3, 0, marble, MODE.marble));
+  const spring = floor + H + 0.75;
+  parts.push(paint(new CylinderGeometry(4.75, 4.85, 0.5, 40).translate(0, spring + 0.25, 0), trim, MODE.marble));
   const profile = [];
-  for (let i = 0; i <= 18; i++) {
-    const a = (i / 18) * (Math.PI / 2);
-    profile.push(new Vector2(Math.max(4.75 * Math.cos(a) ** 0.92, 0.001), 5.4 * Math.sin(a)));
+  for (let i = 0; i <= 20; i++) {
+    const a = (i / 20) * (Math.PI / 2);
+    profile.push(new Vector2(Math.max(4.6 * Math.cos(a) ** 0.92, 0.001), 5 * Math.sin(a)));
   }
-  parts.push(paint(new LatheGeometry(profile, 40).translate(X, 2.8 + H + 0.5, Z - 1), '#f6f1e8', MODE.marble));
-  parts.push(paint(new CylinderGeometry(0.06, 0.16, 1.9, 8).translate(X, 2.8 + H + 6.6, Z - 1), '#d9b061', MODE.marble));
-  // Steps and the long pool in front
-  for (let i = 0; i < 5; i++) parts.push(box(7, 0.36, 0.9, X, 0.36 * i, Z + 13.4 - i * 0.9, '#cfc5b6', MODE.marble));
-  parts.push(box(2.2, 0.12, 5, X, 0.86, Z + 10.2 - 1.2, '#7fc4d6', MODE.glow));
-  return parts;
+  parts.push(paint(new LatheGeometry(profile, 40).translate(0, spring + 0.5, 0), marble, MODE.marble, 1));
+  parts.push(paint(new CylinderGeometry(0.06, 0.16, 1.9, 8).translate(0, spring + 6.3, 0), '#c9a055'));
+  return parts.map((g) => g.scale(0.92, 0.92, 0.92).translate(0, parkY(-39), -39));
+}
+
+/** A broad shade tree, the kind that lines the paths of the real park. */
+function tree() {
+  const parts = [paint(new CylinderGeometry(0.13, 0.22, 1.9, 6).translate(0, 0.95, 0), '#5f4a37')];
+  for (const [x, y, z, r, c] of [[0, 2.7, 0, 1.25, '#4f7040'], [0.85, 2.35, 0.3, 0.9, '#5a7a48'], [-0.8, 2.4, -0.2, 0.95, '#48683d'], [0.1, 2.3, 0.85, 0.85, '#62814e'], [-0.1, 3.45, -0.1, 0.8, '#5f7e4b']])
+    parts.push(paint(new SphereGeometry(r, 9, 7).scale(1, 0.82, 1).translate(x, y, z), c, MODE.leaf));
+  return mergeGeometries(parts);
 }
 
 function towers() {
@@ -484,10 +546,10 @@ export class City {
 
     const land = new PlaneGeometry(900, 460).rotateX(-Math.PI / 2).translate(0, 0, -228);
     add(paint(land, '#8a7a66', MODE.ground));
-    add(mergeGeometries([...mazar(), ...towers(), ...beach(rnd)]));
+    add(mergeGeometries([...park(rnd), ...mazar(), ...towers(), ...beach(rnd)]));
 
     this.blocks(rnd, skin);
-    this.greenery(rnd, solid(DoubleSide));
+    this.greenery(rnd, solid(DoubleSide), skin);
     this.lights(rnd);
     this.lanterns();
 
@@ -519,7 +581,7 @@ export class City {
       for (let gz = 0; gz < deep; gz++) {
         const cx = gx * 11 + 5.5;
         const cz = -18.5 - gz * 11;
-        const reserved = (Math.abs(cx) < 19 && cz > -50) || (cx > 20 && cx < 44 && cz > -40) || (cx < -16 && cx > -34 && cz > -40);
+        const reserved = (Math.abs(cx) < 19 && cz > -55) || (cx > 20 && cx < 44 && cz > -40) || (cx < -16 && cx > -34 && cz > -40);
         if (reserved) continue;
         const centre = Math.exp(-((cx / 85) ** 2)) * Math.exp(-(((cz + 85) / 55) ** 2));
         const split = rnd() < 0.72 ? 2 : 1;
@@ -564,11 +626,11 @@ export class City {
     this.tall = homes.filter(([, h]) => h > 22);
   }
 
-  greenery(rnd, mat) {
+  greenery(rnd, mat, skin) {
     const spots = [];
     for (let i = 0; i < 26; i++) spots.push([-72 + i * 5.8 + rnd() * 1.5, -12.2, 0.85 + rnd() * 0.35]);
     for (const side of [-1, 1])
-      for (let i = 0; i < 6; i++) spots.push([side * (7 + (i % 3) * 3.6), -19.2 - Math.floor(i / 3) * 3.4, 0.6 + rnd() * 0.2, 0.9]);
+      for (const [i, z] of [-18, -23.6, -29.4].entries()) spots.push([side * 4.3, z, 0.62 + rnd() * 0.1, PARK.steps[i][1]]);
     const mesh = new InstancedMesh(palm(), mat, spots.length);
     const m = new Matrix4();
     const q = new Quaternion();
@@ -579,6 +641,29 @@ export class City {
     mesh.count = spots.filter(([x]) => Math.abs(x) > 3.5).length;
     mesh.frustumCulled = false;
     this.scene.add(mesh);
+
+    // Shade trees in the park: small by the road, taller at the sides and behind the Mazar
+    const shade = [];
+    for (const side of [-1, 1]) {
+      const plant = (x, z, s) => shade.push([side * x, z, s]);
+      for (const x of [8, 12, 16]) {
+        plant(x, -19.6, 0.6);
+        plant(x + 0.6, -25.2, 0.72);
+      }
+      for (let z = -31; z > -47; z -= 4) {
+        plant(15.6, z, 1.1);
+        plant(12.6, z - 2, 0.85);
+      }
+      for (const x of [2.5, 7, 11.5, 16]) plant(x, -51 - (x % 3), 1.45);
+    }
+    const trees = new InstancedMesh(tree(), skin, shade.length);
+    shade.forEach(([x, z, k], i) => {
+      const size = k * (0.88 + rnd() * 0.26);
+      q.setFromEuler(new Euler(0, rnd() * 6, 0));
+      trees.setMatrixAt(i, m.compose(new Vector3(x + (rnd() - 0.5), parkY(z), z + (rnd() - 0.5)), q, new Vector3(size, size, size)));
+    });
+    trees.frustumCulled = false;
+    this.scene.add(trees);
   }
 
   points(list, floor = 0) {
@@ -607,6 +692,11 @@ export class City {
   lights(rnd) {
     const list = [];
     for (let x = -130; x <= 130; x += 6.5) list.push({ p: [x, 3.4, -12.1], c: '#ffb765', s: 1.5 });
+    // Lamps along the park paths
+    for (const side of [-1, 1]) {
+      for (const z of [-17.4, -20.4, -22.9, -26, -28.4]) list.push({ p: [side * 3.4, parkY(z) + 1.3, z], c: '#ffc27a', s: 1 });
+      for (const [z, h] of PARK.steps) for (const x of [7, 11.5, 16]) list.push({ p: [side * x, h + 1.3, z - 2.4], c: '#ffc27a', s: 0.9 });
+    }
     // Festoon bulbs along the beach
     for (let x = -60; x < 60; x += 8)
       for (let k = 0; k < 11; k++) {
@@ -643,7 +733,7 @@ export class City {
 
   goal() {
     const wide = this.wide;
-    const g = { yaw: this.lookGoal.yaw, el: 0.03 + this.lookGoal.el, dist: wide ? 118 : 124, sx: 0, sy: wide ? 0.2 : 0.17 };
+    const g = { yaw: this.lookGoal.yaw, el: 0.03 + this.lookGoal.el, dist: wide ? 118 : 124, sx: 0, sy: wide ? 0.165 : 0.16 };
     if (this.mode === 'maker') {
       if (wide) g.sx = 0.17;
       else g.sy = -0.17;

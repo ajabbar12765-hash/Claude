@@ -34,11 +34,9 @@ export async function POST(request) {
   const name = oneLine(form.get('name'));
   const message = tidy(form.get('message'));
   const prediction = tidy(form.get('prediction'));
-  const song = oneLine(form.get('song'));
   if (!name || name.length > 40) return fail(400, 'Add your name, up to 40 characters.');
   if (!message || message.length > 400) return fail(400, 'Write a wish, up to 400 characters.');
   if (prediction.length > 240) return fail(400, 'Keep the prediction under 240 characters.');
-  if (song.length > 200) return fail(400, 'Keep the song under 200 characters.');
 
   let design = null;
   try {
@@ -66,7 +64,7 @@ export async function POST(request) {
       if (data.wishes.length >= MAX_WISHES) return { full: 'The sky is full. Amaar has more wishes than it can hold.' };
       if (key && data.wishes.filter((w) => w.photo).length >= MAX_PHOTOS) return { full: 'There is no room for more photos. Remove it and send your wish without one.' };
       const id = data.next++;
-      data.wishes.push({ id, name, message, at: Date.now(), g, token, ...(prediction && { prediction }), ...(song && { song }), ...(key && { photo: key }) });
+      data.wishes.push({ id, name, message, at: Date.now(), g, token, ...(prediction && { prediction }), ...(key && { photo: key }) });
       return { id, count: data.wishes.length, g, token };
     });
     if (!saved.full) return Response.json(saved, { status: 201 });

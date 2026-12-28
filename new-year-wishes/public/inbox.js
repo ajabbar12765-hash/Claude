@@ -17,15 +17,6 @@ function el(tag, props = {}, ...kids) {
   return node;
 }
 
-/** Only turn a song into a link when it points at a music site we know. */
-function songNode(text) {
-  const known = /^https:\/\/((open|play)\.spotify\.com|spotify\.link|(www\.|m\.|music\.)?youtube\.com|youtu\.be|music\.apple\.com|(on\.|www\.)?soundcloud\.com|music\.amazon\.[a-z.]+)\//i;
-  const url = text.match(/https:\/\/\S+/)?.[0];
-  if (!url || !known.test(url)) return document.createTextNode(text);
-  const words = text.replace(url, '').trim();
-  return el('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, words || url.replace(/^https:\/\/(www\.)?/, '').slice(0, 60));
-}
-
 function photoOf(w) {
   const img = el('img', { alt: `Photo from ${w.name}`, hidden: true });
   const holder = el('div', { className: 'extra' }, img);
@@ -79,7 +70,6 @@ function row(w, opens) {
 
   const body = el('div', {}, title, el('p', { className: 'words' }, w.message));
   if (w.hasPhoto) body.append(photoOf(w));
-  if (w.song) body.append(el('p', { className: 'extra' }, el('b', {}, 'Song: '), songNode(w.song)));
   if (w.prediction) body.append(el('p', { className: 'extra' }, el('b', {}, 'Prediction: '), w.prediction));
   if (w.sealed) body.append(el('p', { className: 'extra' }, el('b', {}, 'Prediction: '), `sealed until ${day.format(opens)}`));
   if (w.reply) body.append(el('p', { className: 'extra' }, el('b', {}, 'You replied: '), w.reply));
@@ -126,10 +116,6 @@ async function load() {
     if (key !== shown && !writing) {
       shown = key;
       $('list').replaceChildren(...wishes.map((w) => row(w, data.opens)));
-      const songs = wishes.filter((w) => w.song);
-      $('songs').hidden = !songs.length;
-      $('songs-title').textContent = `Your 2027 playlist (${songs.length})`;
-      $('playlist').replaceChildren(...songs.map((w) => el('li', {}, songNode(w.song), el('span', {}, ` from ${w.name}`))));
     }
     if (wishes.length) localStorage.setItem('seen', Math.max(seen, wishes[0].id));
   } catch {

@@ -4,7 +4,7 @@ Guests send a wish and watch it launch as their own firework over a 3D Karachi. 
 (1 January 2027, Karachi time) every wish flies again in one show.
 
 - `/` is the public page. `/inbox` is the private inbox, opened with `INBOX_PASSCODE`.
-- Names, messages, photos, songs and predictions are only ever returned by `/api/inbox`.
+- Names, messages, photos and predictions are only ever returned by `/api/inbox`.
   Predictions stay sealed there until 1 July 2027.
 - A reply written in the inbox is shown to the guest on their next visit from the same browser,
   using a random token saved when they sent the wish.

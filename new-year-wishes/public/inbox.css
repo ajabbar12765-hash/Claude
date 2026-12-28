@@ -6,11 +6,6 @@
 #pass { width: 100%; min-height: 50px; padding: .75rem .875rem; background: var(--field); border: 1px solid var(--line); border-radius: var(--radius); }
 #status { margin-top: .5rem; color: var(--soft); }
 .inbox .actions { justify-content: flex-start; }
-#songs { margin-top: 2rem; }
-#songs summary { min-height: 44px; display: list-item; align-content: center; font-weight: 600; cursor: pointer; }
-#playlist { margin: .25rem 0 0; padding: 0; list-style: none; }
-#playlist li { padding: .5rem 0; overflow-wrap: anywhere; }
-#playlist span { color: var(--soft); }
 .inbox a { color: var(--amber); text-underline-offset: 3px; }
 #list { list-style: none; margin: 2rem 0 0; padding: 0; }
 #list > li { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 0 1.25rem; padding: 1.5rem 0; border-top: 1px solid var(--rule); }
