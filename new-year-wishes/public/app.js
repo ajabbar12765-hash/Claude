@@ -97,6 +97,7 @@ let offered = '';
 let own = '';
 const mood = () => maker.elements.mood.value;
 
+/** Fill the box with a ready-made wish. Only ever called when the guest taps for one. */
 function offer(step = 0) {
   const list = TEMPLATES[mood()];
   place[mood()] = (place[mood()] + step + list.length) % list.length;
@@ -105,9 +106,18 @@ function offer(step = 0) {
   message.value = offered;
   $('which').textContent = `${place[mood()] + 1} of ${list.length}`;
   $('restore').hidden = !own;
+  $('flip').hidden = $('tweak').hidden = false;
   clearError(message);
 }
-for (const radio of maker.elements.mood) radio.addEventListener('change', () => offer());
+// Click, not change, so tapping the chosen style again brings its wish back
+for (const radio of maker.elements.mood) radio.addEventListener('click', () => offer());
+
+function blankWish() {
+  for (const radio of maker.elements.mood) radio.checked = false;
+  $('flip').hidden = $('tweak').hidden = $('restore').hidden = true;
+  message.value = offered = own = '';
+  clearError(message);
+}
 $('prev').addEventListener('click', () => offer(-1));
 $('next').addEventListener('click', () => offer(1));
 $('restore').addEventListener('click', () => {
@@ -117,7 +127,7 @@ $('restore').addEventListener('click', () => {
   message.focus();
 });
 
-const PROBLEMS = { message: 'Write a wish, or pick a ready-made one.', name: 'Add your name so Amaar knows who it is from.' };
+const PROBLEMS = { message: 'Write a wish, or tap a style for a ready-made one.', name: 'Add your name so Amaar knows who it is from.' };
 
 function clearError(el) {
   el.setAttribute('aria-invalid', 'false');
@@ -135,7 +145,6 @@ for (const el of [message, nameBox]) {
   el.addEventListener('input', () => { touched = true; clearError(el); });
   el.addEventListener('blur', () => touched && check(el));
 }
-if (!message.value) offer();
 
 /* ---------- Step 2: extras ---------- */
 
@@ -339,11 +348,10 @@ function sent({ g, count }) {
     ['Launch it again', () => { fly(g); later(result, still.matches ? 0.8 : 5); }],
     ['Share this page', share],
     ['Another wish', () => {
-      nameBox.value = $('prediction').value = own = '';
-      offered = message.value;
+      nameBox.value = $('prediction').value = '';
+      blankWish();
       design = {};
       setPhoto(null);
-      offer(1);
       openMaker();
     }],
   ]);

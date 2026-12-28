@@ -97,6 +97,7 @@ body:not([data-view=maker]) .panel { transform: translateY(105%); visibility: hi
 .panel footer .error:empty { display: none; }
 
 .moods { display: flex; flex-wrap: wrap; gap: 0 1.15rem; }
+.moods legend { color: var(--soft); font-size: .9375rem; }
 .moods label { min-height: 44px; display: inline-flex; align-items: center; color: var(--soft); cursor: pointer; }
 .moods label:hover { color: var(--text); }
 .moods input:checked + label { color: var(--text); font-weight: 600; text-decoration: underline 2px var(--amber); text-underline-offset: 7px; }
@@ -106,6 +107,7 @@ body:not([data-view=maker]) .panel { transform: translateY(105%); visibility: hi
 .field label:not(.button), .label { display: block; margin-bottom: .35rem; font-weight: 600; }
 .label-row { display: flex; align-items: center; justify-content: space-between; }
 .label-row label { margin: 0 !important; }
+.label-row { min-height: 44px; }
 .flip { display: flex; align-items: center; color: var(--soft); font-size: .9375rem; font-variant-numeric: tabular-nums; margin-inline-end: -10px; }
 .flip button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--amber); }
 .flip button:hover { color: #ffd9a3; }

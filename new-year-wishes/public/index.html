@@ -56,8 +56,8 @@
   <div class="body">
     <section data-step="1" data-title="Write your wish">
       <fieldset class="moods">
-        <legend class="visually-hidden">Style of ready-made wish</legend>
-        <input type="radio" name="mood" id="m1" value="heartfelt" class="visually-hidden" checked><label for="m1">Heartfelt</label>
+        <legend>Write your own, or tap a style for ideas.</legend>
+        <input type="radio" name="mood" id="m1" value="heartfelt" class="visually-hidden"><label for="m1">Heartfelt</label>
         <input type="radio" name="mood" id="m2" value="funny" class="visually-hidden"><label for="m2">Funny</label>
         <input type="radio" name="mood" id="m3" value="short" class="visually-hidden"><label for="m3">Short</label>
         <input type="radio" name="mood" id="m4" value="poetic" class="visually-hidden"><label for="m4">Poetic</label>
@@ -66,14 +66,14 @@
       <div class="field">
         <div class="label-row">
           <label for="message">Your wish</label>
-          <div class="flip">
+          <div class="flip" id="flip" hidden>
             <button type="button" id="prev" aria-label="Previous ready-made wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14.5 6-6 6 6 6"/></svg></button>
             <span id="which" aria-live="polite">1 of 8</span>
             <button type="button" id="next" aria-label="Next ready-made wish"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9.5 6 6 6-6 6"/></svg></button>
           </div>
         </div>
         <textarea id="message" name="message" rows="4" maxlength="400" required aria-describedby="message-hint message-error"></textarea>
-        <p class="hint" id="message-hint">Change it however you like. <button type="button" id="restore" class="link" hidden>Bring back what I wrote</button></p>
+        <p class="hint" id="message-hint"><span id="tweak" hidden>Change it however you like.</span> <button type="button" id="restore" class="link" hidden>Bring back what I wrote</button></p>
         <p class="error" id="message-error" aria-live="polite"></p>
       </div>
       <div class="field">
