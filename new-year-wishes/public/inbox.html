@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Your wishes</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#050818">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/style.css">
+<link rel="stylesheet" href="/inbox.css">
+<script type="module" src="/inbox.js"></script>
+</head>
+<body class="inbox">
+<main>
+  <form id="login" hidden>
+    <h1>Your wishes</h1>
+    <div class="field">
+      <label for="pass">Passcode</label>
+      <input type="password" id="pass" autocomplete="current-password" required aria-describedby="login-error">
+      <p class="error" id="login-error" role="alert"></p>
+    </div>
+    <button type="submit" id="send">Open my inbox</button>
+  </form>
+
+  <section id="box" hidden>
+    <h1 id="heading"></h1>
+    <p class="soft" id="status" role="status"></p>
+    <div class="actions">
+      <button type="button" class="main" id="rehearse">Rehearse the midnight show</button>
+      <button type="button" id="logout">Lock</button>
+    </div>
+    <ol id="list"></ol>
+  </section>
+</main>
+</body>
+</html>

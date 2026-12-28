@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wish Amaar Jabbar an early New Year</title>
+<meta name="description" content="Send a wish and watch it go up as your own firework over Karachi.">
+<meta name="theme-color" content="#050818">
+<meta name="robots" content="noindex">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Wish Amaar Jabbar an early New Year">
+<meta property="og:description" content="Send a wish and watch it go up as your own firework over Karachi.">
+<meta property="og:url" content="https://wish-amaar-jabbar.vercel.app/">
+<meta property="og:image" content="https://wish-amaar-jabbar.vercel.app/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/fonts/bodoni-moda-latin-standard-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+<script type="module" src="/app.js"></script>
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+
+<main id="page">
+  <header>
+    <h1 id="title">Wish Amaar Jabbar an early New Year</h1>
+    <p class="clock"><span id="clock" role="timer">&nbsp;</span> <span id="clock-note">until midnight in Karachi</span></p>
+  </header>
+
+  <form id="form" action="/api/wish" method="POST" aria-labelledby="title" novalidate>
+    <p class="how">Press launch and your firework goes up. Your name picks its colour, your words pick its shape.</p>
+
+    <fieldset class="moods">
+      <legend class="visually-hidden">Pick a ready-made wish</legend>
+      <input type="radio" name="mood" id="m1" value="heartfelt" class="visually-hidden" checked><label for="m1">Heartfelt</label>
+      <input type="radio" name="mood" id="m2" value="funny" class="visually-hidden"><label for="m2">Funny</label>
+      <input type="radio" name="mood" id="m3" value="short" class="visually-hidden"><label for="m3">Short</label>
+      <button type="button" id="another">Try another</button>
+    </fieldset>
+
+    <div class="field">
+      <label for="message">Your wish <span class="soft">(edit it or write your own)</span></label>
+      <textarea id="message" name="message" rows="4" maxlength="400" required aria-describedby="message-error"></textarea>
+      <button type="button" id="restore" hidden>Bring back what I wrote</button>
+      <p class="error" id="message-error" aria-live="polite"></p>
+    </div>
+
+    <div class="field">
+      <label for="name">Your name</label>
+      <input type="text" id="name" name="name" maxlength="40" autocomplete="name" enterkeyhint="send" required aria-describedby="name-error">
+      <p class="error" id="name-error" aria-live="polite"></p>
+    </div>
+
+    <div class="trap" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+
+    <button type="submit" id="send">Launch my wish</button>
+    <p class="error" id="form-error" role="alert"></p>
+    <p class="fine"><span id="count"></span> Only Amaar can read your name and message.</p>
+  </form>
+</main>
+
+<section id="after" tabindex="-1" aria-labelledby="after-title" hidden>
+  <h2 id="after-title"></h2>
+  <p id="after-text"></p>
+  <div class="actions" id="after-actions"></div>
+</section>
+
+<p id="caption" aria-live="polite"></p>
+<button type="button" id="skip" hidden>Skip the show</button>
+<noscript><p class="noscript">This page needs JavaScript to launch your firework.</p></noscript>
+</body>
+</html>
