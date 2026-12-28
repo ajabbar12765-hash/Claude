@@ -1,4 +1,4 @@
-import { COLOURS, SHAPES, describe, does, genesFrom } from './genes.js';
+import { COLOURS, SHAPES, SOUNDS, describe, does, genesFrom, withDesign } from './genes.js';
 import { drawBurst, makeBurst } from './sky.js';
 import { TEMPLATES } from './templates.js';
 import { keepsake } from './keepsake.js';
@@ -26,11 +26,11 @@ const now = () => Date.now() + drift;
 /* ---------- Scene, sound and views ---------- */
 
 let scene = null;
-const sound = new Sound(store.get('muted') === true);
+const sound = new Sound(store.get('muted') === true, store.get('volume') ?? 80);
 
 function fire(g, options) {
   scene?.launch(g, options);
-  if (!still.matches) sound.firework(g, options);
+  sound.firework(g, { ...options, noClimb: still.matches });
 }
 
 async function loadScene() {
@@ -62,16 +62,31 @@ function show(view) {
   scene?.setView(view === 'after' ? 'sky' : view);
 }
 
-function paintMute() {
+const volume = $('volume');
+function setSound(muted, level) {
+  sound.set(muted, level);
+  store.set('muted', sound.muted);
+  store.set('volume', sound.volume);
+  paintSound();
+}
+function paintSound() {
   $('mute').setAttribute('aria-pressed', String(sound.muted));
   $('mute').querySelector('span').textContent = sound.muted ? 'Sound off' : 'Sound on';
+  volume.value = sound.muted ? 0 : sound.volume;
+  volume.style.setProperty('--fill', `${volume.value}%`);
+  volume.setAttribute('aria-valuetext', sound.muted ? 'Off' : `${volume.value}%`);
 }
-$('mute').addEventListener('click', () => {
-  sound.setMuted(!sound.muted);
-  store.set('muted', sound.muted);
-  paintMute();
+$('mute').addEventListener('click', () => setSound(!sound.muted));
+// Dragging to nothing mutes, and keeps the last level for when the sound comes back
+let settled = sound.volume;
+volume.addEventListener('input', () => (volume.value > 0 ? setSound(false, Number(volume.value)) : setSound(true, settled)));
+// A small burst on release, so the new level can be heard
+volume.addEventListener('change', () => {
+  if (sound.muted) return;
+  settled = sound.volume;
+  sound.ctx?.resume().then(() => sound.firework({ points: 7, sound: 0 }, { scale: 0.9, noClimb: true }));
 });
-paintMute();
+paintSound();
 for (const type of ['pointerup', 'keydown']) addEventListener(type, () => sound.wake(), { passive: true });
 
 /* ---------- Step 1: words ---------- */
@@ -160,7 +175,7 @@ $('photo-drop').addEventListener('click', () => {
 
 let design = {}; // only what the guest has changed
 const surprise = () => genesFrom(nameBox.value, message.value);
-const current = () => ({ ...surprise(), ...design });
+const current = () => withDesign(surprise(), design);
 const title = (s) => s[0].toUpperCase() + s.slice(1);
 
 function choice(group, key, index, label, picture) {
@@ -191,12 +206,13 @@ for (const key of ['outer', 'inner']) {
     choice($(key), key, i, text, dot);
   });
 }
+SOUNDS.forEach((s, i) => choice($('sounds'), 'sound', i, title(s), ''));
 
 function paintDesign() {
   const g = current();
   $('about').textContent = isOpen ? does(g) : `${does(g)} Flies now, and again at midnight on New Year.`;
   $('surprise').hidden = !Object.keys(design).length;
-  for (const key of ['shape', 'outer', 'inner']) $(`${key}-${g[key]}`).checked = true;
+  for (const key of ['shape', 'outer', 'inner', 'sound']) $(`${key}-${g[key]}`).checked = true;
   $('shapes').querySelectorAll('canvas').forEach((canvas, i) => {
     const c = canvas.getContext('2d');
     c.clearRect(0, 0, 104, 104);

@@ -1,8 +1,10 @@
 // Turns a sender's name and words into firework "genes". Shared by the page and the API,
 // so the firework a guest launches is exactly the one that flies at midnight.
-// Saved wishes store indexes into SHAPES and COLOURS: only ever add to the end of these lists.
+// Saved wishes store indexes into SHAPES, COLOURS and SOUNDS: only ever add to the end of these lists.
 
 export const SHAPES = ['peony', 'ring', 'star', 'willow', 'palm', 'saturn', 'spiral', 'heart', 'crescent', '2027'];
+
+export const SOUNDS = ['boom', 'crackle', 'whistle', 'soft'];
 
 export const COLOURS = [
   ['ruby', 350], ['coral', 14], ['amber', 34], ['gold', 46], ['lime', 88], ['emerald', 148],
@@ -22,6 +24,7 @@ export function genesFrom(name, message) {
   const what = hash(message.trim().toLowerCase());
   const words = message.trim().split(/\s+/).length;
   const loving = /\blov(e|ed|ing|es)\b|\bheart|❤|💛|🧡|💙|💜|😍|🥰/iu.test(message);
+  const crackle = message.includes('!') ? 1 : 0;
   const outer = who % COLOURS.length;
   // Always at least three steps around the wheel, so the two colours stay distinct.
   const inner = (outer + 3 + (Math.floor(who / 97) % 7)) % COLOURS.length;
@@ -31,15 +34,19 @@ export function genesFrom(name, message) {
     inner,
     points: 5 + (words % 5),
     size: Math.min(3, Math.floor(message.length / 45)),
-    crackle: message.includes('!') ? 1 : 0,
+    crackle,
+    sound: crackle, // boom, or crackle if it was sent with excitement
   };
 }
 
 /** Apply a guest's own choices. Anything missing or out of range keeps the surprise. */
 export function withDesign(g, design) {
   const pick = (v, max, fallback) => (Number.isInteger(v) && v >= 0 && v < max ? v : fallback);
+  const sound = pick(design?.sound, SOUNDS.length, g.sound);
   return {
     ...g,
+    sound,
+    crackle: sound === 1 ? 1 : 0, // the sparks snap when the sound does
     shape: pick(design?.shape, SHAPES.length, g.shape),
     outer: pick(design?.outer, COLOURS.length, g.outer),
     inner: pick(design?.inner, COLOURS.length, g.inner),
