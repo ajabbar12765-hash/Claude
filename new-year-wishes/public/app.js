@@ -299,7 +299,7 @@ maker.addEventListener('submit', async (event) => {
   button.textContent = 'Lighting the fuse';
   $('form-error').textContent = '';
   const data = new FormData();
-  for (const id of ['name', 'message', 'prediction', 'website']) data.set(id, $(id).value);
+  for (const id of ['name', 'message', 'prediction']) data.set(id, $(id).value);
   data.set('design', JSON.stringify(design));
   if (photo) data.set('photo', photo, 'photo.jpg');
   try {
@@ -608,3 +608,4 @@ if (rehearsal) {
   };
   setTimeout(distant, 6000);
 }
+if (window.tappedEarly) openMaker(); // tapped while the page was still loading, see early.js

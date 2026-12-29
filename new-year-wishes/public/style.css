@@ -32,7 +32,6 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 :focus-visible { outline: 3px solid var(--amber); outline-offset: 3px; }
 ::selection { background: var(--amber); color: #1c1103; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.trap { position: absolute; left: -9999px; }
 
 .main, .quiet { display: inline-flex; align-items: center; justify-content: center; min-height: 52px; padding: .75rem 1.5rem; border-radius: var(--radius); font-weight: 600; transition: background-color .18s, border-color .18s, transform .18s; }
 .main { background: var(--amber); color: #1c1103; }

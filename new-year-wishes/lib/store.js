@@ -1,12 +1,16 @@
 // All wishes live in one private JSON file. Every write is conditional on the version
 // that was read, so two people sending at the same second can't erase each other.
-import { del, get, put } from '@vercel/blob';
+import { BlobNotFoundError, del, get, head, put } from '@vercel/blob';
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { randomUUID } from 'node:crypto';
 
 const FILE = 'wishes.json';
 const LOCAL = process.env.WISHES_LOCAL_FILE; // set by dev.js only
 const empty = () => ({ next: 1, wishes: [] });
+
+// A compressed download labels its version W/"abc" or "abc-gzip", but a write only accepts "abc".
+// The store compresses files above about 1 KB, so never hand a download's label back as it came.
+const version = (etag) => (etag ?? '').replace(/^W\//, '').replace(/^"|"$/g, '').replace(/-(gzip|br|zstd)$/, '');
 
 async function readRaw() {
   if (LOCAL) {
@@ -24,9 +28,32 @@ async function readRaw() {
 
 export const read = async () => (await readRaw()).data;
 
+/** The wishes plus the exact version label a write needs, or null if they changed between the two looks. */
+async function readForWrite() {
+  if (LOCAL) return readRaw();
+  const now = await head(FILE).catch((e) => {
+    if (e instanceof BlobNotFoundError) return null;
+    throw e;
+  });
+  const { data, etag } = await readRaw();
+  if (version(now?.etag) !== version(etag)) {
+    console.warn('version changed while reading', now?.etag, etag);
+    return null;
+  }
+  return { data, etag: now?.etag ?? null };
+}
+
+const pause = (attempt) => new Promise((r) => setTimeout(r, 60 + Math.random() * 200 * (attempt + 1)));
+
 export async function update(change) {
   for (let attempt = 0; ; attempt++) {
-    const { data, etag } = await readRaw();
+    const found = await readForWrite();
+    if (!found) {
+      if (attempt >= 9) throw new Error('The wishes kept changing while being read');
+      await pause(attempt);
+      continue;
+    }
+    const { data, etag } = found;
     const result = change(data);
     const body = JSON.stringify(data);
     if (LOCAL) {
@@ -43,7 +70,7 @@ export async function update(change) {
     } catch (e) {
       const conflict = e?.name === 'BlobPreconditionFailedError' || /precondition|already exists/i.test(e?.message ?? '');
       if (!conflict || attempt >= 9) throw e;
-      await new Promise((r) => setTimeout(r, 60 + Math.random() * 200 * (attempt + 1)));
+      await pause(attempt);
     }
   }
 }

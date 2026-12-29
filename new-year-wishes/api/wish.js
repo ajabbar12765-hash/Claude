@@ -43,7 +43,6 @@ export async function POST(request) {
     design = JSON.parse(form.get('design') || 'null');
   } catch { /* fall back to the surprise firework */ }
   const g = withDesign(genesFrom(name, message), design);
-  if (form.get('website')) return Response.json({ id: 0, count: 1, g, token: '' }); // honeypot: bots fill this in
 
   let photo = null;
   const file = form.get('photo');
