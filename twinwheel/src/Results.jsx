@@ -66,6 +66,12 @@ function TwinCard({ me, twin, title, note }) {
       {same.length > 0 && <ul className="same">{same.map((i) => <li key={i}><Swatch option={me.answers[i]} size={24} />{traitOf(i, me.answers[i])}</li>)}</ul>}
       <p className="small">A better match can take over anytime.</p>
       <Reach person={twin} />
+      {twin.close?.length > 0 && <div className="close">
+        <h3 className="mix">Just as close</h3>
+        <p>{twin.ties === 1 ? 'This person also has' : 'These people also have'} {twin.common} of {QUESTIONS.length} in common with you.</p>
+        <ul>{twin.close.map((p) => <li key={p.id}><b>{p.name}, {p.room}</b> {p.same.map((i) => traitOf(i, me.answers[i])).join(', ')}</li>)}</ul>
+        {twin.ties > twin.close.length && <p>And {twin.ties - twin.close.length} more.</p>}
+      </div>}
     </div>
     <details className="compare">
       <summary>Compare all {QUESTIONS.length} answers</summary>

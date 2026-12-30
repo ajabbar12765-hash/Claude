@@ -64,7 +64,7 @@ export default function Home({ onStart, initial, problem }) {
           </div>
           <p id="err" className="err" role="alert">{error?.text}</p>
         </form>
-        <p className="small">If you’re someone’s twin, they’ll see your first name, initial, class, answers, and your email or phone number if you add one.</p>
+        <p className="small">If you’re someone’s twin, they’ll see your first name, initial, class, answers, and your email or phone number if you add one. Anyone who matches you just as closely sees your first name, initial, class and the answers you share.</p>
       </div>
       <Stage scene={Hero} frames={HERO_FRAMES} props={NONE} loop className="home-stage" />
     </main>

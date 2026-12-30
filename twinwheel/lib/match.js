@@ -17,17 +17,18 @@ export const closeness = (a, b) => QUESTIONS.reduce((s, q, i) =>
 // Best twin = most answers in common, then closest on the scales, then whoever joined first.
 // `currentId` keeps your twin unless somebody has strictly MORE in common.
 export function findTwin(me, people, currentId) {
-  let best = null, ties = 0;
+  let common = -1, tied = [];
   for (const p of people) {
     if (p.id === me.id) continue;
-    const common = inCommon(me.answers, p.answers), close = closeness(me.answers, p.answers);
-    if (!best || common > best.common) { best = { p, common, close }; ties = 0; }
-    else if (common === best.common) { ties++; if (close > best.close) best = { p, common, close }; }
+    const n = inCommon(me.answers, p.answers);
+    if (n > common) { common = n; tied = []; }
+    if (n === common) tied.push({ p, close: closeness(me.answers, p.answers) });
   }
-  if (!best) return null;
-  const current = currentId && currentId !== me.id && people.find((p) => p.id === currentId);
-  if (current && inCommon(me.answers, current.answers) === best.common) best.p = current;
-  return { person: best.p, common: best.common, ties };
+  if (!tied.length) return null;
+  tied = tied.sort((a, b) => b.close - a.close).map((t) => t.p); // equal ones stay in joining order
+  const person = tied.find((p) => p.id === currentId) || tied[0];
+  const others = tied.filter((p) => p !== person);
+  return { person, common, ties: others.length, others };
 }
 
 export const countAnswers = (people) => QUESTIONS.map((q, i) => {
@@ -43,7 +44,10 @@ export function uniqueness(me, counts, total) {
   return me.answers.reduce((s, a, i) => s + (others - (counts[i][a] - 1)) / others, 0) / me.answers.length * 100;
 }
 
-const showTwin = (t) => t && { id: t.person.id, name: t.person.name, room: t.person.room, answers: t.person.answers, contact: t.person.contact || null, common: t.common, ties: t.ties };
+// People who came just as close: only the answers they share with you, and never their contact.
+const MAX_CLOSE = 8;
+const showClose = (me, t) => (t.common ? t.others.slice(0, MAX_CLOSE) : []).map((p) => ({ id: p.id, name: p.name, room: p.room, same: me.answers.flatMap((a, i) => (a === p.answers[i] ? [i] : [])) }));
+const showTwin = (me, t) => t && { id: t.person.id, name: t.person.name, room: t.person.room, answers: t.person.answers, contact: t.person.contact || null, common: t.common, ties: t.ties, close: showClose(me, t) };
 
 export function resultsFor(me, everyone, currentId, currentClassId) {
   // Averages, uniqueness and twins all come from your own grade.
@@ -57,14 +61,14 @@ export function resultsFor(me, everyone, currentId, currentClassId) {
     const lower = people.filter((p) => p.id !== me.id && uniqueness(p, counts, total) < mine - 1e-9).length;
     unique = { score: Math.round(mine), moreThan: Math.floor((lower / (total - 1)) * 100) };
   }
-  // Only the two twins' names, classes, answers and contacts ever leave the server.
+  // Only the two twins' names, classes, answers and contacts ever leave the server, plus showClose above.
   return {
     count: total,
     all: everyone.length, stamp: contactStamp(everyone), // what /api/pulse is compared with
     me: { id: me.id, name: me.name, room: me.room, answers: me.answers, contact: me.contact || null },
     counts,
     unique,
-    twin: showTwin(twin),
-    room: { name: me.room, count: classmates.length, counts: countAnswers(classmates), twin: showTwin(findTwin(me, classmates, currentClassId)) },
+    twin: showTwin(me, twin),
+    room: { name: me.room, count: classmates.length, counts: countAnswers(classmates), twin: showTwin(me, findTwin(me, classmates, currentClassId)) },
   };
 }

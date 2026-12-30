@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { QUESTIONS, optionCount, traitOf } from '../lib/questions.js';
-import { findTwin, inCommon, resultsFor, validAnswers } from '../lib/match.js';
+import { closeness, findTwin, inCommon, resultsFor, validAnswers } from '../lib/match.js';
 import { codeIsRight } from '../lib/code.js';
 import { cleanName } from '../lib/names.js';
 
@@ -52,4 +52,24 @@ test('class results only use your class', () => {
   assert.equal(r.twin.id, 'far'); assert.equal(r.room.twin.id, 'near'); assert.equal(r.room.count, 3);
   assert.ok(r.room.counts.every((c) => c.reduce((a, b) => a + b) === 3));
   assert.equal(resultsFor(me, [me, P('far', differ(1), '7G')]).room.twin, null);
+});
+
+test('people who came just as close are listed, without anything private', () => {
+  const tied = Array.from({ length: 11 }, (_, i) => ({ ...P(`t${i}`, differ(2), i % 2 ? '7G' : '7K'), contact: `t${i}@secret.com` }));
+  const eight = { ...P('g8', differ(0)), room: '8K' }, all = [me, P('far', differ(5)), ...tied, eight];
+  const r = resultsFor(me, all);
+  assert.equal(r.twin.ties, 10); assert.equal(r.twin.close.length, 8);
+  assert.ok(!r.twin.close.some((c) => [me.id, r.twin.id, 'far', 'g8'].includes(c.id)));
+  assert.deepEqual(Object.keys(r.twin.close[0]), ['id', 'name', 'room', 'same']); assert.equal(r.twin.close[0].same.length, r.twin.common);
+  assert.equal((JSON.stringify(r).match(/@secret/g) || []).length, 2, 'only the two twins’ contacts');
+  assert.ok(r.room.twin.close.every((c) => c.room === me.room));
+  const kept = resultsFor(me, all, 't5');
+  assert.equal(kept.twin.id, 't5'); assert.ok(kept.twin.close.some((c) => c.id === r.twin.id) && !kept.twin.close.some((c) => c.id === 't5'));
+  assert.deepEqual(resultsFor(me, [me, P('a', differ(1)), P('b', differ(4))]).twin.close, []);
+});
+
+test('ties are listed nearest first', () => {
+  const people = Array.from({ length: 60 }, (_, i) => P(`p${i}`, me.answers.map((a, q) => ((i * 7 + q * 5) % 3 ? (a + 1 + ((i + q) % 3)) % 4 : a))));
+  const t = findTwin(me, people), near = [t.person, ...t.others].map((p) => closeness(me.answers, p.answers));
+  assert.ok(near.length > 2); assert.deepEqual(near, [...near].sort((a, b) => b - a));
 });

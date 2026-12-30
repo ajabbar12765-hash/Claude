@@ -10,6 +10,7 @@ A quiz for your grade: 12 questions, then a slow reveal of the grade's answers, 
 - **Personality**: four traits (Outgoing, Caring, Organised, Adventurous), each the average of two questions. The class and grade scores are the mean of everyone's.
 
 - **Grades**: set in `lib/classes.js`. Twins, averages and uniqueness stay inside one grade.
+- **Just as close**: people tied with your twin are listed with their name, class and shared answers only.
 - **Contacts**: optional. An email or phone number is shown to anyone who gets that person as their twin, and nobody else (`lib/contact.js`).
 
 ## Run it on your computer
