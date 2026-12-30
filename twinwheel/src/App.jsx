@@ -34,7 +34,7 @@ export default function App() {
     setPerson(null); setAnswers(blank()); setData(null); setSwaps([]); setAvgSeen(null); setRecap(null); setLastRecap(null); setError(''); setView('home');
   }, []);
 
-  const seen = (slot, twin) => { twinSeen.current[slot] = twin; api.save({ [slot]: twin }); };
+  const seen = (slot, twin) => { twinSeen.current[slot] = twin; api.save({ [slot]: twin && { ...twin, contact: undefined } }); }; // a twin's contact is never kept on the device
 
   const sawAverages = useCallback((snap) => { setAvgSeen(snap); api.save({ averages: snap, firstAverages: api.load().firstAverages || api.load().averages || snap }); }, []);
   const recapOf = (before, d) => { const items = changes(before, d); return items.length ? { items, joined: d.count - before.count, upTo: snapshot(d) } : null; };

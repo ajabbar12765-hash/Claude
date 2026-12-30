@@ -1,11 +1,11 @@
 import { createHash } from 'node:crypto';
 import { store } from '../lib/store.js';
-import { applyContact } from '../lib/contact.js';
-import { isMatch, resultsFor } from '../lib/match.js';
+import { setContact } from '../lib/contact.js';
+import { resultsFor } from '../lib/match.js';
 
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
 
-// Add, change or remove your own contact, or say yes or stop to one other person.
+// Add, change or remove your own contact.
 export async function POST(req) {
   const given = req.headers.get('x-key'), body = await req.json().catch(() => null);
   if (!given || !body) return json({ error: 'Bad request' }, 400);
@@ -14,7 +14,7 @@ export async function POST(req) {
     const { value, people } = await store.update((list) => {
       const i = list.findIndex((p) => p.key === key);
       if (i < 0) return { missing: true };
-      const r = applyContact(list[i], list, body, (me, other) => isMatch(me, other, list));
+      const r = setContact(list[i], body.contact);
       if (r.me) list[i] = r.me;
       return r;
     });

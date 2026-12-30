@@ -1,6 +1,6 @@
 import React, { useRef, useState } from 'react';
 import { cleanName } from '../lib/names.js';
-import { cleanContact } from '../lib/contact.js';
+import { cleanContact, CONTACT_LABEL } from '../lib/contact.js';
 import { classesFor, gradeOf, GRADES } from '../lib/classes.js';
 import { checkCode } from './api.js';
 import Stage from './Stage.jsx';
@@ -54,9 +54,8 @@ export default function Home({ onStart, initial, problem }) {
                 {classesFor(grade).map((x) => <option key={x}>{x}</option>)}
               </select>
             </label>
-            <label className="wide">Email or phone number (you can skip this)
-              <input ref={t} value={contact} onChange={(e) => setContact(e.target.value)} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={bad('contact')} aria-describedby="err contact-help" />
-              <span id="contact-help" className="help">Ask a parent first. A twin only sees it if you both say yes.</span>
+            <label className="wide">{CONTACT_LABEL}
+              <input ref={t} value={contact} onChange={(e) => setContact(e.target.value)} maxLength={80} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-invalid={bad('contact')} aria-describedby="err" />
             </label>
             <label className="code">Grade code
               <input ref={c} value={code} onChange={(e) => setCode(e.target.value)} maxLength={20} autoComplete="off" autoCapitalize="characters" spellCheck={false} aria-invalid={bad('code')} aria-describedby="err" />
@@ -65,7 +64,7 @@ export default function Home({ onStart, initial, problem }) {
           </div>
           <p id="err" className="err" role="alert">{error?.text}</p>
         </form>
-        <p className="small">If you’re someone’s twin, they’ll see your first name, initial, class and answers.</p>
+        <p className="small">If you’re someone’s twin, they’ll see your first name, initial, class, answers, and your email or phone number if you add one.</p>
       </div>
       <Stage scene={Hero} frames={HERO_FRAMES} props={NONE} loop className="home-stage" />
     </main>

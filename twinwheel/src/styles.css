@@ -74,18 +74,13 @@ h1:focus { outline: none; }
 .fields { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; align-items: end; max-width: 520px; }
 .fields .btn { padding: 0 12px; }
 .fields .wide { grid-column: 1 / -1; }
-.help { display: block; margin-top: 6px; font-weight: 500; font-size: 1rem; }
 select:disabled { opacity: 1; color: var(--ink-soft); cursor: not-allowed; }
-.connect { display: grid; justify-items: start; gap: 8px; margin-top: 20px; max-width: 460px; }
-.reach { color: inherit; font-weight: 700; overflow-wrap: anywhere; text-underline-offset: 4px; }
+.reach { font-weight: 700; font-size: 1.15rem; margin: 18px 0 0; }
+.reach a { color: inherit; display: block; overflow-wrap: anywhere; text-underline-offset: 4px; padding: 8px 0; }
 .contact-form { display: grid; justify-items: start; gap: 12px; width: 100%; max-width: 460px; }
 .contact-form label { width: 100%; }
-.r-contacts { background: var(--white); display: grid; gap: 32px; }
+.r-contacts { background: var(--white); }
 .r-contacts .lede { margin: 12px 0; overflow-wrap: anywhere; }
-.r-contacts ul { list-style: none; padding: 0; margin: 0; }
-.r-contacts li { border-top: 3px solid var(--ink); padding: 16px 0 22px; }
-.r-contacts .connect { margin-top: 6px; }
-.from { font-weight: 800; font-size: 1.15rem; }
 select { appearance: none; cursor: pointer; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10'%3E%3Cpath d='M2 2l6 6 6-6' fill='none' stroke='%2314151f' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 16px center; }
 .r-class { background: var(--mist) !important; }
 .code input { text-transform: uppercase; }
@@ -203,7 +198,6 @@ input[aria-invalid], select[aria-invalid] { border-color: var(--berry); }
   .r-about { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; }
   .r-average { grid-template-columns: minmax(0, 400px) minmax(0, 1fr); gap: 64px; }
   .r-unique { grid-template-columns: auto minmax(0, 1fr); gap: 64px; }
-  .r-contacts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 64px; }
   .compare { grid-column: 1 / -1; }
   .compare ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .r-facts ol { grid-template-columns: repeat(2, minmax(0, 1fr)); }
