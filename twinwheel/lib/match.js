@@ -1,4 +1,6 @@
 import { QUESTIONS, optionCount } from './questions.js';
+import { gradeOf } from './classes.js';
+import { linksFor, linkStamp } from './contact.js';
 
 export function validAnswers(a) {
   return Array.isArray(a) && a.length === QUESTIONS.length &&
@@ -43,7 +45,15 @@ export function uniqueness(me, counts, total) {
 
 const showTwin = (t) => t && { id: t.person.id, name: t.person.name, room: t.person.room, answers: t.person.answers, common: t.common, ties: t.ties };
 
-export function resultsFor(me, people, currentId, currentClassId) {
+// Is this person one of my best matches, in my grade or in my class?
+export function isMatch(me, other, everyone) {
+  const near = (list) => { const best = findTwin(me, list); return !!best && list.includes(other) && inCommon(me.answers, other.answers) === best.common; };
+  return near(everyone.filter((p) => gradeOf(p.room) === gradeOf(me.room))) || near(everyone.filter((p) => p.room === me.room));
+}
+
+export function resultsFor(me, everyone, currentId, currentClassId) {
+  // Averages, uniqueness and twins all come from your own grade.
+  const people = everyone.filter((p) => gradeOf(p.room) === gradeOf(me.room));
   const classmates = people.filter((p) => p.room === me.room);
   const counts = countAnswers(people), total = people.length;
   const mine = uniqueness(me, counts, total);
@@ -53,10 +63,13 @@ export function resultsFor(me, people, currentId, currentClassId) {
     const lower = people.filter((p) => p.id !== me.id && uniqueness(p, counts, total) < mine - 1e-9).length;
     unique = { score: Math.round(mine), moreThan: Math.floor((lower / (total - 1)) * 100) };
   }
-  // Only the two twins' names, classes and answers ever leave the server.
+  // Only the two twins' names, classes and answers ever leave the server, plus the name and class of
+  // anyone you've swapped or asked to swap contacts with. See lib/contact.js for who sees a contact.
   return {
     count: total,
-    me: { id: me.id, name: me.name, room: me.room, answers: me.answers },
+    all: everyone.length, stamp: linkStamp(everyone), // what /api/pulse is compared with
+    me: { id: me.id, name: me.name, room: me.room, answers: me.answers, contact: me.contact || null },
+    links: linksFor(me, everyone),
     counts,
     unique,
     twin: showTwin(twin),

@@ -8,7 +8,7 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/cs
 const port = process.env.PORT || 4173;
 http.createServer(async (req, res) => {
   const { pathname } = new URL(req.url, 'http://x');
-  const api = pathname.match(/^\/api\/(join|results|pulse|code)$/);
+  const api = pathname.match(/^\/api\/(join|results|pulse|code|contact)$/);
   if (api) {
     const mod = await import(`../api/${api[1]}.js`);
     if (!mod[req.method]) return res.writeHead(405).end();

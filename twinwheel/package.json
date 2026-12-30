@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "start": "node test/server.js",
-    "test": "node --test test/match.test.js test/store.test.js test/overview.test.js"
+    "test": "node --test test/match.test.js test/store.test.js test/overview.test.js test/contact.test.js"
   },
   "dependencies": {
     "@fontsource-variable/figtree": "^6.0.0",

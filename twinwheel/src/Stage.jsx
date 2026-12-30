@@ -51,7 +51,7 @@ export default function Stage({ scene, frames, props, loop = false, idle = 0, in
       {size && (
         <Player ref={player} component={scene} inputProps={props} durationInFrames={frames + idle} fps={FPS}
           compositionWidth={size.w} compositionHeight={size.h} style={{ width: '100%', height: '100%' }}
-          autoPlay={!still && !loop && !inView} initialFrame={still && !loop ? frames - 1 : 0} loop={loop && !still} moveToBeginningWhenEnded={false}
+          autoPlay={!still && !loop && !inView} initialFrame={!still ? 0 : loop ? Math.round(frames * 0.12) : frames - 1} loop={loop && !still} moveToBeginningWhenEnded={false}
           controls={false} clickToPlay={false} spaceKeyToPlayOrPause={false} initiallyMuted numberOfSharedAudioTags={0} acknowledgeRemotionLicense />
       )}
     </div>

@@ -1,6 +1,6 @@
 # Twinwheel
 
-A quiz for grade 7: 12 questions, then a slow reveal of the grade's answers, your uniqueness score, your twin, and a wheel of all your traits. If someone joins who matches you better, your twin changes.
+A quiz for your grade: 12 questions, then a slow reveal of the grade's answers, your uniqueness score, your twin, and a wheel of all your traits. If someone joins who matches you better, your twin changes.
 
 ## How it decides
 
@@ -8,6 +8,9 @@ A quiz for grade 7: 12 questions, then a slow reveal of the grade's answers, you
 - **Uniqueness**: on an average question, the percentage of the other people who picked something different from you.
 
 - **Personality**: four traits (Outgoing, Caring, Organised, Adventurous), each the average of two questions. The class and grade scores are the mean of everyone's.
+
+- **Grades**: set in `lib/classes.js`. Twins, averages and uniqueness stay inside one grade.
+- **Contacts**: optional. An email or phone number is only sent to another student once both have said yes (`lib/contact.js`).
 
 ## Run it on your computer
 
@@ -30,7 +33,7 @@ The list is in `lib/classes.js`. Every fact shows your class next to the grade, 
 
 - `lib/questions.js`: the questions, answers and trait names. If you change them after people have answered, also change `DATA_FILE` in `lib/store.js` to start fresh.
 - `lib/match.js`: twin and uniqueness maths
-- `lib/store.js`: saves answers in one private Vercel Blob file, `grade7-v1.json`. To reset the quiz or remove someone, delete or edit that file in Vercel under Storage.
+- `lib/store.js`: saves answers in one private Vercel Blob file, `grade7-v2.json`. To reset the quiz or remove someone, delete or edit that file in Vercel under Storage.
 - `src/scenes/`: the Remotion animations
 
 Only a first name, one initial, the class and the answers are stored. Each person sees nobody's answers but their twins', and can delete their own.

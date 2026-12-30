@@ -26,6 +26,7 @@ export default function App() {
   const [error, setError] = useState('');
   const key = useRef(saved.key || null);
   const twinSeen = useRef({ twin: saved.twin || null, classTwin: saved.classTwin || null }); // twins this person has actually been shown
+  const dataRef = useRef(data); dataRef.current = data;
   const viewRef = useRef(view); viewRef.current = view;
 
   const reset = useCallback(() => {
@@ -71,18 +72,16 @@ export default function App() {
   useEffect(() => { if (saved.joined) open(); }, []); // eslint-disable-line
 
   // Watch for new people while results are open.
-  const count = data?.count;
   useEffect(() => {
     if (!data || (view !== 'results' && view !== 'reveal')) return;
-    let last = count;
     const tick = async () => {
       if (document.hidden) return;
-      try { const p = await api.pulse(); if (p.count !== last) { last = p.count; await refresh(p.count); } } catch { /* next tick will retry */ }
+      try { const p = await api.pulse(); const d = dataRef.current; if (p.count !== d.all || p.stamp !== d.stamp) await refresh(p.count); } catch { /* next tick will retry */ }
     };
     const t = setInterval(tick, POLL_MS);
     document.addEventListener('visibilitychange', tick);
     return () => { clearInterval(t); document.removeEventListener('visibilitychange', tick); };
-  }, [view, count, !data, refresh]); // eslint-disable-line
+  }, [view, !data, refresh]); // eslint-disable-line
 
   const start = (p) => { setError(''); setPerson(p); api.save({ person: p, answers }); setView('quiz'); };
   const answer = (i, a) => setAnswers((prev) => { const next = prev.map((v, k) => (k === i ? a : v)); api.save({ answers: next }); return next; });
@@ -90,9 +89,14 @@ export default function App() {
     setError(''); setView('loading');
     if (!key.current) { key.current = api.newKey(); api.save({ key: key.current }); }
     try {
-      const d = await api.join({ first: person.first, initial: person.initial, room: person.room, code: person.code, answers: final, key: key.current });
-      api.save({ joined: true, answers: null, revealed: false, twin: null, classTwin: null, averages: null, firstAverages: null }); setData(d); setView('reveal');
+      const d = await api.join({ first: person.first, initial: person.initial, room: person.room, contact: person.contact, code: person.code, answers: final, key: key.current });
+      const { contact: _, ...kept } = person; // not left behind on a shared device
+      api.save({ person: kept, joined: true, answers: null, revealed: false, twin: null, classTwin: null, averages: null, firstAverages: null }); setData(d); setView('reveal');
     } catch (e) { setError(e.message); if (e.wrongCode) setView('home'); }
+  };
+
+  const changeContact = async (change) => {
+    accept(await api.contact(key.current, { ...change, twin: twinSeen.current.twin?.id, classTwin: twinSeen.current.classTwin?.id }), true);
   };
 
   if (view === 'home') return <Home onStart={start} initial={person} problem={error} />;
@@ -115,6 +119,6 @@ export default function App() {
   return (
     <Results data={data} recap={recap} waiting={waiting} lastRecap={lastRecap} onRecap={openRecap}
       onRecapDone={() => { sawAverages(recap.upTo); if (recap.items.length) setLastRecap(recap); setRecap(null); }} swap={swaps[0]} onSwapDone={() => { seen(swaps[0].slot, swaps[0].twin); setSwaps(swaps.slice(1)); }} onReplay={() => setView('reveal')}
-      onNewPerson={reset} onLeave={async () => { await api.leave(key.current); reset(); }} />
+      onNewPerson={reset} onContact={changeContact} onLeave={async () => { await api.leave(key.current); reset(); }} />
   );
 }

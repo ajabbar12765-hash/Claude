@@ -1,2 +1,6 @@
-// The grade 7 classes students can pick from.
-export const CLASSES = ['7K', '7G', '7S', '7L', '7T', '7W', '7R', '7M'];
+// The grades and classes students can pick from. A class name starts with its grade, like 7K.
+export const GRADES = ['6', '7', '8'];
+const LETTERS = ['K', 'G', 'S', 'L', 'T', 'W', 'R', 'M'];
+export const classesFor = (grade) => LETTERS.map((l) => grade + l);
+export const CLASSES = GRADES.flatMap(classesFor);
+export const gradeOf = (room) => String(room ?? '').match(/^\d+/)?.[0] ?? '';

@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { QUESTIONS, answerText, traitOf } from '../lib/questions.js';
 import Stage from './Stage.jsx';
+import { Connect, Contacts } from './Connect.jsx';
 import { AVERAGE_FRAMES, AverageSpin, PAIR_FRAMES, Pair, PARADE_FRAMES, Parade, Score, SCORE_FRAMES } from './scenes/Page.jsx';
 import DeepWheel from './DeepWheel.jsx';
 import { because, mix } from './deep.js';
@@ -53,7 +54,7 @@ function Remove({ onLeave }) {
   );
 }
 
-function TwinCard({ me, twin, title, note }) {
+function TwinCard({ me, twin, title, note, links, onContact }) {
   const same = QUESTIONS.map((_, i) => i).filter((i) => twin.answers[i] === me.answers[i]);
   const pair = useMemo(() => ({ me: me.answers, twin: twin.answers }), [twin.id]); // eslint-disable-line
   return <>
@@ -64,6 +65,7 @@ function TwinCard({ me, twin, title, note }) {
       <p className="lede">{note}</p>
       {same.length > 0 && <ul className="same">{same.map((i) => <li key={i}><Swatch option={me.answers[i]} size={24} />{traitOf(i, me.answers[i])}</li>)}</ul>}
       <p className="small">A better match can take over anytime.</p>
+      <Connect key={twin.id} person={twin} link={links.find((l) => l.id === twin.id)} mine={me.contact} onContact={onContact} />
     </div>
     <details className="compare">
       <summary>Compare all {QUESTIONS.length} answers</summary>
@@ -86,8 +88,8 @@ function classRow(q, room, i) {
   return ties > 1 ? `Tie between ${ties} answers` : <><Swatch option={top} size={22} />{q.options[top].label}</>;
 }
 
-export default function Results({ data, swap, recap, waiting, lastRecap, onRecap, onRecapDone, onSwapDone, onReplay, onNewPerson, onLeave }) {
-  const { me, twin, unique, counts, count, room } = data, both = !!twin && twin.id === room.twin?.id;
+export default function Results({ data, swap, recap, waiting, lastRecap, onRecap, onRecapDone, onContact, onSwapDone, onReplay, onNewPerson, onLeave }) {
+  const { me, twin, unique, counts, count, room, links } = data, both = !!twin && twin.id === room.twin?.id;
   const avg = averageStudent(room), avgKey = avg.answers.join('');
   const avgProps = useMemo(() => ({ answers: avg.answers }), [avgKey]); // eslint-disable-line
   const score = useMemo(() => ({ score: unique?.score ?? 0 }), [unique?.score]);
@@ -124,7 +126,7 @@ export default function Results({ data, swap, recap, waiting, lastRecap, onRecap
 
       <section className="r-twin">
         {twin ? <>
-          <TwinCard me={me} twin={twin} title={`Your twin is ${twin.name}`} note={both ? `They’re in ${twin.room} with you, so they’re your class twin too.` : `They’re in ${twin.room}.`} />
+          <TwinCard links={links} onContact={onContact} me={me} twin={twin} title={`Your twin is ${twin.name}`} note={both ? `They’re in ${twin.room} with you, so they’re your class twin too.` : `They’re in ${twin.room}.`} />
         </> : (
           <div><h2 className="big">You’re the first one here</h2><p className="lede">Send the link to your grade. Your twin shows up on this page as soon as someone else finishes.</p></div>
         )}
@@ -132,9 +134,11 @@ export default function Results({ data, swap, recap, waiting, lastRecap, onRecap
 
       {twin && !both && <section className="r-twin r-class">
         {room.twin
-          ? <TwinCard me={me} twin={room.twin} title={`Your ${room.name} twin is ${room.twin.name}`} note="The best match in your class." />
+          ? <TwinCard links={links} onContact={onContact} me={me} twin={room.twin} title={`Your ${room.name} twin is ${room.twin.name}`} note="The best match in your class." />
           : <div><h2 className="big">You’re the first from {room.name}</h2><p className="lede">Your class twin shows up here as soon as another classmate finishes.</p></div>}
       </section>}
+
+      <Contacts me={me} links={links} twins={[twin?.id, room.twin?.id]} onContact={onContact} />
 
       {unique && <section className="r-unique">
         <Stage key={unique.score} scene={Score} frames={SCORE_FRAMES} props={score} inView className="score" />
